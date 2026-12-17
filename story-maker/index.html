@@ -1,0 +1,2518 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>お話のさくしゃになろう！ねずみキャラメーカー</title>
+  <!-- Tailwind CSS の読み込み -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 丸みのある読みやすい日本語フォント（Zen Maru Gothic） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    [hidden], .hidden { display: none !important; }
+    .start-number-select { min-height: 56px; width: 100%; border: 2px solid #d97706; border-radius: 14px; padding: 10px 14px; background: white; font-size: 1.25rem; font-weight: 800; color: #451a03; }
+    .story-hints { border: 2px solid #60a5fa; border-radius: 20px; padding: 16px; background: #eff6ff; color: #1e3a8a; }
+    .story-hints summary { font-size: 1.05rem; font-weight: 900; cursor: pointer; }
+    .story-hints ul { list-style: none; padding: 0; margin: 0; }
+    .story-hints li { background: #fff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 10px 12px; font-weight: 700; line-height: 1.55; margin-top: 8px; overflow-wrap: anywhere; }
+    .story-hints li strong { display: block; font-size: .8rem; color: #1d4ed8; margin-bottom: 3px; }
+    #student-tools { background: #fff8df; border-bottom: 1px solid #e7bd58; padding: 8px 12px; }
+    #student-tools button { min-height: 38px; }
+    #parent-comment-input { overflow-wrap: anywhere; }
+    
+    body {
+      font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+      background-color: #FEFCE8;
+      background-image: radial-gradient(#FDE68A 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      color: #451A03;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ぷっくりした絵本風ボタン */
+    .btn-pop {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      box-shadow: 0 4px 0 rgba(120, 53, 15, 0.25);
+    }
+    .btn-pop:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(120, 53, 15, 0.25);
+    }
+
+    /* 選択中のカード枠 */
+    .option-card {
+      transition: all 0.15s ease;
+    }
+    .option-card.selected {
+      border-color: #F59E0B;
+      background-color: #FFFBEB;
+      box-shadow: 0 0 0 3px #FDE68A, 0 4px 10px rgba(245, 158, 11, 0.2);
+      transform: scale(1.02);
+    }
+
+    /* ふわふわアニメーション */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    /* 縦書き原稿用紙マス目（32列 × 18行 ＝ 576字） */
+    .genkou-grid {
+      display: grid;
+      grid-template-columns: repeat(32, minmax(0, 1fr));
+      grid-template-rows: repeat(18, minmax(0, 1fr));
+      border-top: 2px solid #059669;
+      border-left: 2px solid #059669;
+      background-color: #FFFFFF;
+    }
+    .genkou-cell {
+      border-right: 1px solid #6EE7B7;
+      border-bottom: 1px solid #6EE7B7;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #1F2937;
+      font-size: clamp(9px, 1.15vw, 14px);
+      line-height: 1;
+      user-select: none;
+    }
+    /* 「③おわり｜②中｜①はじめ」の区切り太線（左から6列目と26列目の右端＝ガイドバーと完全一致） */
+    .genkou-cell.section-divider {
+      border-right: 2.5px solid #059669;
+    }
+    .genkou-cell.last-col {
+      border-right: 2px solid #059669;
+    }
+    .genkou-cell.last-row {
+      border-bottom: 2px solid #059669;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 上部ヘッダー（ステップ切り替え） -->
+  <header class="bg-amber-400 border-b-4 border-amber-600 shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl sm:text-3xl" aria-hidden="true">🐭</span>
+        <div>
+          <p class="text-[11px] font-bold text-amber-900 leading-none">2ねんせい こくご「お話のさくしゃになろう」</p>
+          <h1 class="text-base sm:text-xl font-black text-amber-950 tracking-wide">
+            ねずみたちの <ruby>性格<rt class="text-[10px]">せいかく</rt></ruby>・<ruby>関係<rt class="text-[10px]">かんけい</rt></ruby>メーカー
+          </h1>
+        </div>
+      </div>
+
+      <!-- ステップナビゲーション -->
+      <nav id="step-nav" hidden class="flex flex-wrap items-center gap-1 sm:gap-1.5" aria-label="ステップ切り替え">
+        <button id="nav-step-1" onclick="switchStep(1)" class="btn-pop px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-black bg-white text-amber-900 border-2 border-amber-700">
+          ① 1ぴきめ
+        </button>
+        <button id="nav-step-2" onclick="switchStep(2)" class="btn-pop px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-black bg-amber-100 text-amber-800 border-2 border-amber-500">
+          ② 2ひきめ
+        </button>
+        <button id="nav-step-3" onclick="switchStep(3)" class="btn-pop px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-black bg-amber-100 text-amber-800 border-2 border-amber-500">
+          ③ かんけい・たね
+        </button>
+        <button id="nav-step-4" onclick="switchStep(4)" class="btn-pop px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-black bg-amber-100 text-amber-800 border-2 border-amber-500">
+          ④ ロイロ提出キャラ
+        </button>
+        <button id="nav-step-5" onclick="switchStep(5)" class="btn-pop px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-black bg-emerald-100 text-emerald-900 border-2 border-emerald-600">
+          ⑤ ワークシート(B4)
+        </button>
+      </nav>
+    </div>
+    <div id="student-tools" hidden>
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <strong id="active-student" class="text-sm text-amber-950"></strong>
+          <span id="save-status" role="status" class="text-xs font-bold text-emerald-900"></span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="downloadBackup()" class="bg-white border border-amber-500 rounded-xl px-3 py-1 text-xs font-bold">予備のほぞん</button>
+          <button type="button" onclick="returnToNumber()" class="bg-white border border-amber-500 rounded-xl px-3 py-1 text-xs font-bold">番号をえらぶ画面へ</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- トースト通知（alert() の代わり） -->
+  <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div id="toast-message" class="bg-amber-900 text-white font-bold px-5 py-3 rounded-2xl shadow-xl border-2 border-amber-300 text-sm sm:text-base flex items-center gap-2">
+      <span>💡</span>
+      <span id="toast-text">メッセージ</span>
+    </div>
+  </div>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5">
+
+    <!-- =========================================================
+         ステップ 1 & 2 : ねずみキャラクター作成画面
+         ========================================================= -->
+    <section id="student-start" class="max-w-lg mx-auto bg-white rounded-3xl p-5 sm:p-8 border-4 border-amber-300 shadow-md space-y-5">
+      <div class="text-center space-y-2">
+        <span class="text-5xl" aria-hidden="true">🐭 🌰 🐭</span>
+        <h2 class="text-xl sm:text-2xl font-black text-amber-950">お話のさくしゃになろう！</h2>
+        <p class="font-bold text-sm text-amber-800">自分の 出席番号を えらんでね。</p>
+      </div>
+      <label for="student-number" class="block font-black text-amber-950">出席番号</label>
+      <select id="student-number" class="start-number-select" onchange="updateStartButton()">
+        <option value="">番号をえらぶ</option>
+      </select>
+      <p id="start-record-info" class="text-sm font-bold text-emerald-900" role="status"></p>
+      <button id="start-story" type="button" onclick="startStory()" disabled class="btn-pop w-full bg-amber-400 border-2 border-amber-700 rounded-2xl py-4 font-black text-lg disabled:opacity-50 disabled:cursor-not-allowed">はじめる</button>
+      <p id="start-storage-info" class="text-xs font-bold text-gray-600 leading-relaxed">つくった お話は、この端末の このブラウザに 番号ごとに 自動で ほぞんされるよ。次も 同じ番号を えらんでね。</p>
+      <details class="border-t border-amber-200 pt-3 text-sm">
+        <summary class="font-bold cursor-pointer text-amber-900">先生・おうちの方へ／予備のデータをよみこむ</summary>
+        <p class="text-xs text-gray-700 mt-2">端末の初期化やブラウザのデータ消去、別の端末への移動では、自動保存のデータを引き継げません。必要なときは「予備のほぞん」でファイルを保存し、こちらから同じ番号で読み込んでください。出席番号は本人確認用のパスワードではありません。</p>
+        <label for="restore-backup" class="block font-bold mt-3">ほぞんしたデータファイルをえらぶ</label>
+        <input id="restore-backup" type="file" accept=".json,application/json" class="block w-full mt-2 text-xs" onchange="restoreBackup(this)" />
+      </details>
+    </section>
+
+    <section id="step-character" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border-4 border-amber-300 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div>
+          <span id="char-badge" class="inline-block bg-blue-600 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-full mb-1">
+            1ぴきめの ねずみ（青いベスト）
+          </span>
+          <h2 id="char-heading" class="text-lg sm:text-2xl font-black text-amber-950">
+            この子は どんな <ruby>性格<rt class="text-xs">せいかく</rt></ruby>の ねずみかな？
+          </h2>
+          <p class="text-xs sm:text-sm text-amber-800 font-bold mt-0.5">
+            ボタンを タップして えらぼう！（ローマ字が わからなくても「🎹 あいうえお」で 入力できるよ）
+          </p>
+        </div>
+
+        <button onclick="randomizeCharacter()" class="btn-pop shrink-0 bg-amber-300 hover:bg-amber-400 text-amber-950 font-black px-4 py-2.5 rounded-2xl border-2 border-amber-600 text-sm flex items-center gap-1.5">
+          <span>🎲</span>
+          <span>おまかせで 決める</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- 左カラム：ねずみイラストと現在のステータス -->
+        <div class="lg:col-span-5 bg-white rounded-3xl p-5 border-4 border-amber-300 shadow-md lg:sticky lg:top-20">
+          <!-- 名前入力 ＋ あいうえおキーボードボタン -->
+          <div class="mb-3">
+            <label for="char-name-input" class="block text-sm font-black text-amber-900 mb-1">
+              ✏️ なまえを つけよう
+            </label>
+            <div class="flex gap-1.5">
+              <input id="char-name-input" type="text" maxlength="10" placeholder="れい：ねずた"
+                oninput="updateCharName(this.value)"
+                class="flex-1 min-w-0 text-base sm:text-lg font-black px-3 py-2 rounded-2xl border-3 border-amber-400 bg-amber-50 focus:outline-none focus:border-amber-600 text-amber-950" />
+              <button type="button" onclick="openKanaPad('char-name-input')" class="btn-pop shrink-0 bg-sky-500 hover:bg-sky-600 text-white font-black px-3 py-2 rounded-2xl border-2 border-sky-700 text-xs sm:text-sm">
+                🎹 あいうえお
+              </button>
+              <button type="button" onclick="suggestName()" class="btn-pop shrink-0 bg-amber-200 hover:bg-amber-300 text-amber-900 font-black px-3 py-2 rounded-2xl border-2 border-amber-500 text-xs sm:text-sm">
+                こうほ
+              </button>
+            </div>
+          </div>
+
+          <!-- イラスト表示エリア -->
+          <div id="char-illustration-bg" class="rounded-3xl p-4 border-2 border-amber-200 flex flex-col items-center justify-center relative overflow-hidden transition-colors duration-300" style="background-color: #FEF3C7;">
+            <div id="char-svg-container" class="w-44 h-44 sm:w-52 sm:h-52 animate-float flex items-center justify-center"></div>
+            <div id="char-mood-bubble" class="mt-2 bg-white/95 px-4 py-1.5 rounded-full border-2 border-amber-400 text-xs sm:text-sm font-black text-amber-950 shadow-sm text-center">
+              「こんにちは！ぼくは ねずた！」
+            </div>
+          </div>
+
+          <!-- いま選んだ全6カテゴリーの特徴チップ（すべて表示） -->
+          <div class="mt-4 space-y-2">
+            <p class="text-xs font-black text-amber-800">✨ いま えらんでいる とくちょう（ぜんぶ 6つ）：</p>
+            <div id="char-selected-tags" class="flex flex-wrap gap-1.5 min-h-[2.5rem]"></div>
+          </div>
+
+          <!-- 自由メモ（あいうえお入力付き・空欄でもOK） -->
+          <div class="mt-3 pt-3 border-t-2 border-dashed border-amber-200">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label for="char-free-note" class="block text-xs font-black text-amber-900">
+                📝 ほかにも 思いついたら かこう（空らんのままでもOK）
+              </label>
+              <button type="button" onclick="openKanaPad('char-free-note')" class="btn-pop shrink-0 bg-sky-500 hover:bg-sky-600 text-white font-black px-2.5 py-1 rounded-xl border-2 border-sky-700 text-xs">
+                🎹 あいうえお
+              </button>
+            </div>
+            <input id="char-free-note" type="text" maxlength="25" placeholder="れい：いつも どんぐりの ぼうしを かぶっている"
+              oninput="updateCharFreeNote(this.value)"
+              class="w-full text-sm font-bold px-3 py-2 rounded-xl border-2 border-amber-300 bg-white focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <!-- 右カラム：選択パネル群（全6カテゴリー） -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- 1. 性格（最大2つまで） -->
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border-4 border-rose-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-base sm:text-lg font-black text-rose-900 flex items-center gap-1.5">
+                <span>💖</span>
+                <span>① どんな <ruby>性格<rt class="text-[10px]">せいかく</rt></ruby>？（2つまで えらべるよ）</span>
+              </h3>
+              <span id="personality-count" class="text-xs font-black bg-rose-100 text-rose-800 px-2.5 py-1 rounded-full">1 / 2</span>
+            </div>
+            <div id="grid-personality" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- 2. 得意なこと・すきなこと -->
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border-4 border-sky-200 shadow-sm">
+            <h3 class="text-base sm:text-lg font-black text-sky-900 flex items-center gap-1.5 mb-3">
+              <span>⭐</span>
+              <span>② <ruby>得意<rt class="text-[10px]">とくい</rt></ruby>なこと・すきなこと（1つ えらぼう）</span>
+            </h3>
+            <div id="grid-talent" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- 3. いつも持っている たからもの・どうぐ -->
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border-4 border-amber-300 shadow-sm">
+            <h3 class="text-base sm:text-lg font-black text-amber-950 flex items-center gap-1.5 mb-1">
+              <span>🎒</span>
+              <span>③ いつも 持っている たからもの・どうぐ</span>
+            </h3>
+            <p class="text-xs font-bold text-amber-800 mb-3">※ お話の「中」で ピンチを たすける アイテムになるかも！</p>
+            <div id="grid-item" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          </div>
+
+          <!-- 4. 口ぐせ・よく言うことば -->
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border-4 border-emerald-200 shadow-sm">
+            <h3 class="text-base sm:text-lg font-black text-emerald-900 flex items-center gap-1.5 mb-1">
+              <span>💬</span>
+              <span>④ 口ぐせ・よく 言う ことば</span>
+            </h3>
+            <p class="text-xs font-bold text-emerald-800 mb-3">※ お話の中で「　」をつけて しゃべらせてみよう！</p>
+            <div id="grid-catchphrase" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- 5. こわいもの・にがてなこと -->
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border-4 border-purple-200 shadow-sm">
+            <h3 class="text-base sm:text-lg font-black text-purple-900 flex items-center gap-1.5 mb-3">
+              <span>💦</span>
+              <span>⑤ こわいもの・にがてなこと</span>
+            </h3>
+            <div id="grid-fear" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- 6. すきな食べ物 -->
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border-4 border-orange-200 shadow-sm">
+            <h3 class="text-base sm:text-lg font-black text-orange-900 flex items-center gap-1.5 mb-3">
+              <span>🍓</span>
+              <span>⑥ すきな 食べ物・あじ</span>
+            </h3>
+            <div id="grid-food" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- 次へボタン -->
+          <div class="flex justify-end pt-2">
+            <button id="btn-next-from-char" onclick="goNextFromChar()" class="btn-pop bg-amber-500 hover:bg-amber-600 text-white font-black text-base sm:text-lg px-6 py-3.5 rounded-2xl border-2 border-amber-800 flex items-center gap-2">
+              <span id="btn-next-char-label">つぎへ：2ひきめの ねずみを きめる</span>
+              <span>➡️</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ステップ 3 : ふたりの関係 ＆ お話のたね（中のできごと・どんぐりの理由）
+         ========================================================= -->
+    <section id="step-relation" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl p-5 border-4 border-emerald-300 shadow-sm">
+        <span class="inline-block bg-emerald-600 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-full mb-1">
+          ステップ ③ ふたりの <ruby>関係<rt class="text-[10px]">かんけい</rt></ruby> ＆ お話のたね
+        </span>
+        <h2 class="text-xl sm:text-2xl font-black text-emerald-950">
+          2ひきは どんな かんけい？ どんな お話の「たね」にする？
+        </h2>
+        <p class="text-xs sm:text-sm font-bold text-emerald-800 mt-1">
+          お話のくわしい ぶんしょうは 自分で 考えるよ！ ここでは 大まかな テーマと「どんぐりを 持ち帰った 理由」を 決めよう。
+        </p>
+      </div>
+
+      <!-- 2ひきの比較プレビュー -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div id="rel-preview-1" class="bg-white rounded-3xl p-4 border-4 border-blue-200 flex items-center gap-4 shadow-sm"></div>
+        <div id="rel-preview-2" class="bg-white rounded-3xl p-4 border-4 border-orange-200 flex items-center gap-4 shadow-sm"></div>
+      </div>
+
+      <!-- A. ふたりの関係を選ぶ -->
+      <div class="bg-white rounded-3xl p-5 border-4 border-emerald-300 shadow-sm">
+        <h3 class="text-base sm:text-lg font-black text-emerald-950 mb-3 flex items-center gap-2">
+          <span>🤝</span>
+          <span>1. ふたりは どんな かんけい？</span>
+        </h3>
+        <div id="grid-relation" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- B. 【中】どんな できごとが おこる？（おおまかなテーマ選択） -->
+      <div class="bg-white rounded-3xl p-5 border-4 border-sky-300 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h3 class="text-base sm:text-lg font-black text-sky-950 flex items-center gap-2">
+            <span>🌲</span>
+            <span>2. 【中】森で どんな できごとが おこる？（1〜2つ えらぼう）</span>
+          </h3>
+          <span id="event-theme-count" class="text-xs font-black bg-sky-100 text-sky-900 px-3 py-1 rounded-full">1 / 2</span>
+        </div>
+        <p class="text-xs font-bold text-sky-800 mb-3">
+          ※ ここから先は あなたの 自由な そうぞうで お話を つくろう！
+        </p>
+        <div id="grid-event-theme" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <!-- C. 【おわり】どうして どんぐりを 持ち帰ったの？（どんぐりの目的・ひみつ） -->
+      <div class="bg-white rounded-3xl p-5 border-4 border-amber-400 shadow-sm">
+        <h3 class="text-base sm:text-lg font-black text-amber-950 mb-1 flex items-center gap-2">
+          <span>🌰</span>
+          <span>3. 【おわり】どうして この どんぐりを 持ち帰ったの？</span>
+        </h3>
+        <p class="text-xs font-bold text-amber-800 mb-3">
+          教科書の 最後の 絵では、2ひきが 大切そうに どんぐりを 持ち帰っているね。どんな ひみつが あるのかな？
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <!-- 左側：選んだ理由に合わせて変化する特製どんぐりイラスト -->
+          <div class="lg:col-span-4 bg-amber-50 rounded-3xl p-4 border-2 border-amber-300 flex flex-col items-center justify-center text-center">
+            <div id="acorn-svg-preview" class="w-32 h-32 animate-float flex items-center justify-center"></div>
+            <p id="acorn-reason-badge" class="mt-2 bg-amber-500 text-white text-xs font-black px-3 py-1 rounded-full">
+              🎁 大切な 人への プレゼント
+            </p>
+            <p id="acorn-reason-desc" class="mt-1.5 text-xs font-bold text-amber-900 leading-relaxed">
+              おかあさんや ともだちが よろこぶ 顔を 見たくて さがした 特別な どんぐり。
+            </p>
+          </div>
+
+          <!-- 右側：どんぐりを持ち帰った理由の選択肢 ＋ ローマ字不要の組み合わせ＆50音入力 -->
+          <div class="lg:col-span-8 space-y-3">
+            <div id="grid-acorn-reason" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+
+            <!-- ローマ字なしで作れる「だれのため？」「どんな どんぐり？」＆ 50音入力 -->
+            <div class="bg-amber-50/90 p-3 rounded-2xl border-2 border-amber-300 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-black text-amber-950">
+                  🌰 どんぐりの ひみつ メモ（タップで 組み合わせ ／ 🎹あいうえお入力）
+                </span>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="openKanaPad('acorn-note-input')" class="btn-pop bg-sky-500 hover:bg-sky-600 text-white font-black px-2.5 py-1 rounded-xl border-2 border-sky-700 text-xs">
+                    🎹 あいうえお入力
+                  </button>
+                  <button type="button" onclick="clearAcornNote()" class="btn-pop bg-gray-200 hover:bg-gray-300 text-gray-800 font-black px-2.5 py-1 rounded-xl border border-gray-400 text-xs">
+                    けす
+                  </button>
+                </div>
+              </div>
+
+              <!-- タップ組み合わせミニボタン -->
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="text-[11px] font-black text-amber-800 mr-1">① だれのため？：</span>
+                  <button type="button" onclick="appendAcornPhrase('おかあさん・おとうさんに ')" class="px-2 py-1 rounded-lg bg-white border border-amber-400 text-[11px] font-bold text-amber-950 hover:bg-amber-100">おかあさん・おとうさん</button>
+                  <button type="button" onclick="appendAcornPhrase('おじいちゃん・おばあちゃんに ')" class="px-2 py-1 rounded-lg bg-white border border-amber-400 text-[11px] font-bold text-amber-950 hover:bg-amber-100">おじいちゃん・おばあちゃん</button>
+                  <button type="button" onclick="appendAcornPhrase('森の ともだちに ')" class="px-2 py-1 rounded-lg bg-white border border-amber-400 text-[11px] font-bold text-amber-950 hover:bg-amber-100">森の ともだち</button>
+                  <button type="button" onclick="appendAcornPhrase('ふゆの ごちそうに ')" class="px-2 py-1 rounded-lg bg-white border border-amber-400 text-[11px] font-bold text-amber-950 hover:bg-amber-100">ふゆの ごちそう</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="text-[11px] font-black text-amber-800 mr-1">② どんな実？：</span>
+                  <button type="button" onclick="appendAcornPhrase('ぴかぴか 光る どんぐり')" class="px-2 py-1 rounded-lg bg-white border border-amber-400 text-[11px] font-bold text-amber-950 hover:bg-amber-100">ぴかぴか 光る</button>
+                  <button type="button" onclick="appendAcornPhrase('ねがいが かなう どんぐり')" class="px-2 py-1 rounded-lg bg-white border border-amber-400 text-[11px] font-bold text-amber-950 hover:bg-amber-100">ねがいが かなう</button>
+                  <button type="button" onclick="appendAcornPhrase('とっても あまい どんぐり')" class="px-2 py-1 rounded-lg bg-white border border-amber-400 text-[11px] font-bold text-amber-950 hover:bg-amber-100">とっても あまい</button>
+                  <button type="button" onclick="appendAcornPhrase('世界に ひとつだけの どんぐり')" class="px-2 py-1 rounded-lg bg-white border border-amber-400 text-[11px] font-bold text-amber-950 hover:bg-amber-100">世界に ひとつだけ</button>
+                </div>
+              </div>
+
+              <input id="acorn-note-input" type="text" maxlength="32" placeholder="上のボタンを タップするか、🎹あいうえお で かこう（空らんでもOK）"
+                oninput="updateAcornNote(this.value)"
+                class="w-full text-sm font-bold px-3 py-2 rounded-xl border-2 border-amber-400 bg-white focus:outline-none focus:border-amber-600" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <details open class="story-hints">
+        <summary>💡 えらんだことを お話に いかそう！</summary>
+        <p class="text-sm font-bold mt-2">すべての ヒントを つかわなくても いいよ。気に入ったものを えらぼう。</p>
+        <ul id="relation-hints"></ul>
+      </details>
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <button onclick="switchStep(2)" class="btn-pop bg-white hover:bg-amber-50 text-amber-900 font-black px-5 py-3 rounded-2xl border-2 border-amber-500 text-sm sm:text-base">
+          ⬅️ 2ひきめに もどる
+        </button>
+        <button onclick="switchStep(4)" class="btn-pop bg-emerald-600 hover:bg-emerald-700 text-white font-black px-6 py-3.5 rounded-2xl border-2 border-emerald-900 text-base sm:text-lg flex items-center gap-2">
+          <span>✨ できた！ロイロていしゅつカードを見る</span>
+          <span>➡️</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ステップ 4 : ロイロノート提出用 キャラクター＆お話のたねカード
+         ========================================================= -->
+    <section id="step-card" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border-4 border-amber-400 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="inline-block bg-amber-500 text-white text-xs font-black px-3 py-0.5 rounded-full mb-1">ステップ ④ ロイロノート ていしゅつ用</span>
+          <h2 class="text-lg sm:text-xl font-black text-amber-950">
+            🖼️ ねずみキャラクター ＆ お話のたねカード
+          </h2>
+          <p class="text-xs font-bold text-amber-800">「ロイロていしゅつ用に 画像でほぞん」を おして、ていしゅつばこに 出そう！</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="downloadLoiroCardImage()" class="btn-pop bg-sky-500 hover:bg-sky-600 text-white font-black px-4 py-2.5 rounded-2xl border-2 border-sky-800 text-sm flex items-center gap-1.5">
+            <span>📥 ロイロていしゅつ用に 画像でほぞん</span>
+          </button>
+          <button onclick="switchStep(5)" class="btn-pop bg-emerald-600 hover:bg-emerald-700 text-white font-black px-4 py-2.5 rounded-2xl border-2 border-emerald-900 text-sm flex items-center gap-1.5">
+            <span>📝 つぎへ：ワークシート(B4)へ ➡️</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- カード本体 -->
+      <div id="print-card-area" class="bg-white rounded-3xl p-4 sm:p-6 border-4 border-amber-400 shadow-lg max-w-3xl mx-auto">
+        <div class="flex flex-wrap items-center justify-between border-b-3 border-amber-300 pb-2.5 mb-3 gap-2">
+          <div>
+            <p class="text-xs font-black text-amber-700">2ねんせい こくご「お話のさくしゃになろう」</p>
+            <h3 class="text-lg sm:text-2xl font-black text-amber-950">🐭 とうじょうじんぶつ ＆ お話のたね カード</h3>
+          </div>
+          <div class="text-right">
+            <span class="inline-block bg-amber-100 border-2 border-amber-400 rounded-xl px-3 py-1 text-xs sm:text-sm font-black text-amber-950">
+              2ねん（　）くみ　<span class="student-number-print"></span>　なまえ：＿＿＿＿＿＿＿＿＿
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+          <div id="final-card-char1" class="rounded-2xl p-3.5 border-3 border-blue-300 bg-blue-50/50"></div>
+          <div id="final-card-char2" class="rounded-2xl p-3.5 border-3 border-orange-300 bg-orange-50/50"></div>
+        </div>
+
+        <div class="bg-emerald-50 rounded-2xl p-3 border-2 border-emerald-300 mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="bg-emerald-600 text-white text-xs font-black px-2.5 py-1 rounded-full">ふたりの かんけい</span>
+            <span id="final-relation-title" class="text-base sm:text-lg font-black text-emerald-950"></span>
+          </div>
+          <p id="final-relation-desc" class="text-xs font-bold text-emerald-900"></p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3">
+          <div class="md:col-span-5 bg-sky-50 rounded-2xl p-3.5 border-2 border-sky-300 flex flex-col justify-between">
+            <div>
+              <span class="inline-block bg-sky-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full mb-1.5">
+                【中】どんな できごとが おこる？
+              </span>
+              <div id="final-event-themes" class="space-y-1.5 mt-1"></div>
+            </div>
+            <p class="text-[11px] font-bold text-sky-800 mt-2 pt-1.5 border-t border-sky-200">
+              ※ だれと 出会うかな？ どんな ピンチや 発見が あるかな？
+            </p>
+          </div>
+
+          <div class="md:col-span-7 bg-amber-50 rounded-2xl p-3.5 border-2 border-amber-400 flex items-center gap-3">
+            <div id="final-acorn-svg" class="w-20 h-20 shrink-0 bg-white rounded-2xl p-1.5 border-2 border-amber-200 flex items-center justify-center"></div>
+            <div class="flex-1 min-w-0">
+              <span class="inline-block bg-amber-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full mb-1">
+                【おわり】どんぐりの ひみつ
+              </span>
+              <h4 id="final-acorn-title" class="text-sm sm:text-base font-black text-amber-950"></h4>
+              <p id="final-acorn-desc" class="text-xs font-bold text-amber-900 mt-0.5 leading-snug"></p>
+              <div id="final-acorn-note-box" class="mt-1.5 pt-1.5 border-t border-dashed border-amber-300 text-xs font-black text-amber-950">
+                🌰 どんぐりの ひみつ メモ：<span id="final-acorn-note" class="underline decoration-amber-400 decoration-2"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-indigo-50/70 rounded-2xl p-3 border-2 border-indigo-200 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-1">
+            <span class="text-xs sm:text-sm font-black text-indigo-950 shrink-0">📖 お話の だいめい（あとで つけてもOK）：</span>
+            <span class="text-lg font-black text-indigo-900">『</span>
+            <span class="flex-1 border-b-2 border-indigo-400 h-6"></span>
+            <span class="text-lg font-black text-indigo-900">』</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ステップ 5 : お話づくりワークシート（B4横・原稿用紙32×18マス・ロイロ提出→先生一括印刷用）
+         ========================================================= -->
+    <section id="step-worksheet" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border-4 border-emerald-400 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="inline-block bg-emerald-600 text-white text-xs font-black px-3 py-0.5 rounded-full mb-1">ステップ ⑤ ロイロていしゅつ ワークシート（B4原稿用紙つき）</span>
+          <h2 class="text-lg sm:text-xl font-black text-emerald-950">
+            📝 3つの 絵（右から左へ）と 原稿用紙 ワークシート
+          </h2>
+          <p class="text-xs font-bold text-emerald-800">
+            作ったキャラクター・お話のたね・どんぐりのひみつ・3つの絵が すべて 入っているよ！<br class="hidden sm:inline" />
+            「📥 ロイロていしゅつ用に 画像でほぞん」をして、ロイロノートに 出そう（先生が B4で いんさつして 配るよ）。
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="downloadWorksheetImage()" class="btn-pop bg-sky-500 hover:bg-sky-600 text-white font-black px-5 py-3 rounded-2xl border-2 border-sky-800 text-sm sm:text-base flex items-center gap-1.5">
+            <span>📥 ロイロていしゅつ用に 画像でほぞん（B4原稿用紙つき）</span>
+          </button>
+        </div>
+      </div>
+
+      <details open class="story-hints">
+        <summary>💡 あなたのお話づくりの ヒント</summary>
+        <p class="text-sm font-bold mt-2">答えは 自分で 考えよう。気に入った ヒントだけ つかってね。</p>
+        <ul id="worksheet-hints"></ul>
+      </details>
+
+      <!-- タブレット上で題名や本文を入力してマス目に反映できるパネル（任意） -->
+      <div class="bg-emerald-50/90 rounded-3xl p-4 border-2 border-emerald-300">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="text-xs sm:text-sm font-black text-emerald-950">
+            💡 紙に そのまま えんぴつで 書く ときは、下の 入力らんは 空らんのままで 「画像でほぞん」してね！
+          </span>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="openKanaPad('ws-title-input')" class="btn-pop bg-sky-500 hover:bg-sky-600 text-white font-black px-2.5 py-1 rounded-xl border border-sky-700 text-xs">
+              🎹 だいめい 50音入力
+            </button>
+            <button type="button" onclick="openKanaPad('ws-body-input')" class="btn-pop bg-sky-500 hover:bg-sky-600 text-white font-black px-2.5 py-1 rounded-xl border border-sky-700 text-xs">
+              🎹 お話 50音入力
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-4">
+            <label class="block text-xs font-black text-emerald-900 mb-1">📖 お話の だいめい（任意）</label>
+            <input id="ws-title-input" type="text" maxlength="24" placeholder="れい：ふたりの ぼうけん"
+              oninput="syncWorksheetData()"
+              class="w-full text-sm font-bold px-3 py-2 rounded-xl border-2 border-emerald-400 bg-white" />
+          </div>
+          <div class="md:col-span-8">
+            <label class="block text-xs font-black text-emerald-900 mb-1">✏️ お話の ぶんしょう（任意：入力すると 下の原稿用紙マス目に 自動で 入るよ）</label>
+            <textarea id="ws-body-input" rows="2" maxlength="576" placeholder="れい：　ある日、ねずたと チュウ子は 森へ 木のみを さがしに 出かけました。（※改行すると次の行へうつります）"
+              oninput="syncWorksheetData()"
+              class="w-full text-sm font-bold px-3 py-2 rounded-xl border-2 border-emerald-400 bg-white"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- B4横 ワークシート本体（上段：左にキャラ＆題名＆どんぐりのひみつ、右に右から左の3つの絵 / 下段：32列×18行の原稿用紙マス目） -->
+      <div id="print-worksheet-area" class="bg-white rounded-3xl p-4 sm:p-5 border-4 border-emerald-500 shadow-lg w-full mx-auto">
+
+        <!-- 上段：左（題名・名前・キャラ＆お話のたねまとめ） ＋ 右（右から左に並ぶ3つの絵） -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 mb-3 items-stretch">
+
+          <!-- 左側（7カラム）：題名・名前 ＋ つくったキャラクター＆たね・どんぐりのひみつまとめ -->
+          <div class="lg:col-span-7 bg-amber-50/70 rounded-2xl p-3 border-2 border-amber-300 flex flex-col justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-black text-amber-900">2ねんせい こくご「お話のさくしゃになろう」</span>
+              <span class="text-xs font-black text-amber-950">2ねん（　）くみ　<span class="student-number-print"></span>　なまえ：＿＿＿＿＿＿＿＿＿</span>
+            </div>
+
+            <!-- だいめい枠（『 』を右端いっぱいまで大きく配置） -->
+            <div class="bg-white rounded-xl px-3 py-1.5 border-2 border-indigo-300 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                <span class="text-xs sm:text-sm font-black text-indigo-950 shrink-0">だいめい</span>
+                <span class="text-lg font-black text-indigo-900 shrink-0">『</span>
+                <span id="ws-title-display" class="text-sm sm:text-base font-black text-indigo-950 truncate flex-1"></span>
+              </div>
+              <span class="text-lg font-black text-indigo-900 shrink-0">』</span>
+            </div>
+
+            <!-- キャラクター＆かんけいまとめ -->
+            <div class="bg-white rounded-xl p-2 border border-amber-300 text-[11px] font-bold text-amber-950 space-y-1">
+              <div class="flex items-start gap-1.5">
+                <span class="bg-blue-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded shrink-0">1ぴきめ</span>
+                <span id="ws-char1-summary" class="leading-tight"></span>
+              </div>
+              <div class="flex items-start gap-1.5">
+                <span class="bg-orange-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded shrink-0">2ひきめ</span>
+                <span id="ws-char2-summary" class="leading-tight"></span>
+              </div>
+              <div class="flex items-center gap-1.5 pt-0.5 border-t border-dashed border-amber-200">
+                <span class="bg-emerald-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded shrink-0">かんけい</span>
+                <span id="ws-relation-summary" class="leading-tight text-emerald-950 font-black"></span>
+              </div>
+            </div>
+
+            <!-- 【中】できごと ＆ 【おわり】どんぐりのひみつ（イラスト付き） -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <div class="sm:col-span-5 bg-orange-50/90 rounded-xl p-2 border border-orange-300 flex flex-col justify-between">
+                <span class="inline-block bg-orange-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full w-fit mb-1">【中】おこる できごと</span>
+                <p id="ws-event-summary" class="text-[11px] font-black text-amber-950 leading-snug my-auto"></p>
+              </div>
+              <div class="sm:col-span-7 bg-white rounded-xl p-2 border-2 border-amber-400 flex items-center gap-2">
+                <div id="ws-acorn-svg" class="w-12 h-12 shrink-0 bg-amber-50 rounded-lg p-0.5 border border-amber-200"></div>
+                <div class="min-w-0 flex-1">
+                  <span class="inline-block bg-amber-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full mb-0.5">【おわり】どんぐりの ひみつ</span>
+                  <p id="ws-acorn-title" class="text-xs font-black text-amber-950 truncate"></p>
+                  <p id="ws-acorn-desc" class="text-[10px] font-bold text-amber-800 leading-tight line-clamp-2"></p>
+                  <p id="ws-acorn-note" class="text-[10px] font-black text-rose-800 mt-0.5 truncate"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側（5カラム）：3つの絵（原稿用紙と同じ右から左へ ①はじめ → ②中 → ③おわり） -->
+          <div class="lg:col-span-5 bg-lime-50/60 rounded-2xl p-3 border-2 border-emerald-400 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-black text-emerald-950">📖 お話の 3つの まとまり（右から 左へ すすむよ ↙）</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 flex-1">
+              <!-- ③ おわり（左側） -->
+              <div class="bg-white rounded-xl p-1.5 border-2 border-emerald-400 flex flex-col items-center text-center justify-between">
+                <span class="text-[11px] font-black text-emerald-800">③ おわり</span>
+                <div id="ws-scene-end-svg" class="w-20 h-20 sm:w-22 sm:h-22 my-0.5 rounded-lg overflow-hidden shadow-xs"></div>
+                <p class="text-[9px] font-bold text-emerald-950 leading-tight">木のみを 持って 帰ってきた！</p>
+              </div>
+
+              <!-- ② 中（真ん中） -->
+              <div class="bg-orange-50/80 rounded-xl p-1.5 border-2 border-orange-400 flex flex-col items-center text-center justify-between">
+                <span class="text-[11px] font-black text-orange-800">② 中（山場）</span>
+                <div class="w-20 h-20 sm:w-22 sm:h-22 my-0.5 bg-white rounded-lg border border-orange-200 flex flex-col items-center justify-center p-1">
+                  <span class="text-base">❓🌲🦉</span>
+                  <span id="ws-middle-card-hint" class="text-[8px] font-black text-amber-900 leading-tight mt-0.5 line-clamp-2"></span>
+                </div>
+                <p class="text-[9px] font-bold text-orange-950 leading-tight">どんな できごとが おこる？</p>
+              </div>
+
+              <!-- ① はじめ（右側） -->
+              <div class="bg-white rounded-xl p-1.5 border-2 border-blue-400 flex flex-col items-center text-center justify-between">
+                <span class="text-[11px] font-black text-blue-800">① はじめ</span>
+                <div id="ws-scene-start-svg" class="w-20 h-20 sm:w-22 sm:h-22 my-0.5 rounded-lg overflow-hidden shadow-xs"></div>
+                <p class="text-[9px] font-bold text-blue-950 leading-tight">木のみを さがしに 出かけるよ</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 下段：縦書き原稿用紙マス目（32列×18行＝576字・ガイドバーと太線が完全一致） -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs font-black text-emerald-950">✏️ お話を かこう（右の ぎょうから たてに かくよ ／ 会話には「　」をつかおう）</span>
+            <span class="text-[11px] font-bold text-emerald-800">※ ぜんぶの マスを うめなくても いいよ。かきだしは 1マス あける</span>
+          </div>
+
+          <!-- 「③おわり(6列) ｜ ②中(20列) ｜ ①はじめ(6列)」のカラーガイドバー -->
+          <div class="grid grid-cols-32 border-2 border-emerald-600 rounded-t-xl overflow-hidden text-[10px] sm:text-xs font-black text-center" style="display: grid; grid-template-columns: repeat(32, minmax(0, 1fr));">
+            <div style="grid-column: span 6 / span 6;" class="bg-emerald-100 text-emerald-950 py-1 border-r-2 border-emerald-600 truncate px-1">
+              ③ おわり（どうなった？）
+            </div>
+            <div style="grid-column: span 20 / span 20;" class="bg-orange-100 text-orange-950 py-1 border-r-2 border-emerald-600 truncate px-1">
+              ② 中（どんな できごとがおこった？ だれが なにをした？「 」）
+            </div>
+            <div style="grid-column: span 6 / span 6;" class="bg-blue-100 text-blue-950 py-1 truncate px-1">
+              ① はじめ（いつ・どこで・だれが）
+            </div>
+          </div>
+
+          <!-- 32列 × 18行 ＝ 576字 原稿用紙マス目 -->
+          <div id="genkou-grid-container" class="genkou-grid rounded-b-xl overflow-hidden"></div>
+        </div>
+        <div class="mt-3 rounded-xl border-2 border-emerald-400 bg-white p-3">
+          <label for="parent-comment-input" class="block font-black text-sm text-emerald-950">おうちの方から ひとこと（感想）</label>
+          <input id="parent-comment-input" type="text" maxlength="70" placeholder="印刷した用紙に書く場合は空欄のままでOK" oninput="saveStory()" class="mt-2 w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm" />
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       ローマ字不要！「あいうえお（50音）」タッチキーボード モーダル
+       ========================================================= -->
+  <div id="kana-modal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-3xl border-4 border-sky-400 max-w-2xl w-full p-4 sm:p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base sm:text-lg font-black text-sky-950 flex items-center gap-1.5">
+          <span>🎹</span>
+          <span>あいうえお 入力（タップして 文字を いれよう）</span>
+        </h3>
+        <button type="button" onclick="closeKanaPad()" class="btn-pop bg-rose-500 text-white font-black px-3.5 py-1.5 rounded-xl border-2 border-rose-700 text-sm">
+          とじる ✖
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 bg-sky-50 p-2.5 rounded-2xl border-2 border-sky-300">
+        <input id="kana-preview-input" type="text" readonly class="flex-1 bg-white px-3 py-2 rounded-xl border border-sky-300 text-base sm:text-lg font-black text-sky-950" />
+        <button type="button" onclick="kanaBackspace()" class="btn-pop bg-amber-300 hover:bg-amber-400 text-amber-950 font-black px-3 py-2 rounded-xl border-2 border-amber-600 text-xs sm:text-sm shrink-0">
+          ⌫ 1もじ けす
+        </button>
+        <button type="button" onclick="closeKanaPad()" class="btn-pop bg-emerald-500 hover:bg-emerald-600 text-white font-black px-4 py-2 rounded-xl border-2 border-emerald-700 text-xs sm:text-sm shrink-0">
+          決定 ⭕
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex gap-1.5">
+          <button type="button" id="tab-hiragana" onclick="setKanaMode('hiragana')" class="px-3 py-1 rounded-xl font-black text-xs sm:text-sm bg-sky-600 text-white">ひらがな</button>
+          <button type="button" id="tab-katakana" onclick="setKanaMode('katakana')" class="px-3 py-1 rounded-xl font-black text-xs sm:text-sm bg-sky-100 text-sky-900">カタカナ</button>
+        </div>
+        <div class="flex gap-1.5">
+          <button type="button" onclick="kanaToggleDakuten()" class="btn-pop bg-purple-100 hover:bg-purple-200 text-purple-950 font-black px-3 py-1 rounded-xl border border-purple-400 text-xs sm:text-sm">゛ ゜（だくてん）</button>
+          <button type="button" onclick="kanaToggleSmall()" class="btn-pop bg-purple-100 hover:bg-purple-200 text-purple-950 font-black px-3 py-1 rounded-xl border border-purple-400 text-xs sm:text-sm">っ ゃ ゅ ょ（小文字）</button>
+          <button type="button" onclick="kanaInsertChar('　')" class="btn-pop bg-gray-100 hover:bg-gray-200 text-gray-800 font-black px-3 py-1 rounded-xl border border-gray-400 text-xs sm:text-sm">空白</button>
+        </div>
+      </div>
+
+      <div id="kana-grid" class="grid grid-cols-11 gap-1 sm:gap-1.5 bg-amber-50 p-2.5 rounded-2xl border-2 border-amber-200"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JavaScript：データ定義 ＆ インタラクティブ制御
+       ========================================================= -->
+  <script>
+    const MASTER_DATA = {
+      nameSuggestions1: ["ねずた", "ちゅんすけ", "ちょろ", "どんぐり丸", "みみお", "ぽんた"],
+      nameSuggestions2: ["チュウ子", "もも", "くるみ", "ぴょん吉", "チビ助", "はな"],
+
+      personalities: [
+        { id: "gentle", label: "おとなしい・やさしい", icon: "🌷", mood: "「だいじょうぶ？ いっしょに いこうね」", desc: "友だち思いで いつも やさしい" },
+        { id: "strong_core", label: "しんが強い・まけない", icon: "🔥", mood: "「ぜったいに あきらめないぞ！」", desc: "こまったときも しっかり 前を向く" },
+        { id: "outspoken", label: "いけんをはっきり言う", icon: "📢", mood: "「ぼくは こう したほうが いいと 思うよ！」", desc: "自分の かんがえを しっかり つたえる" },
+        { id: "shy", label: "はずかしがりや", icon: "🙈", mood: "「えっと… もじもじ… どうしよう…」", desc: "すこし てれやだけど 心は あたたかい" },
+        { id: "brave", label: "ゆうかん・チャレンジャー", icon: "🦁", mood: "「わあ、おもしろそう！ やってみよう！」", desc: "どんな ところへも どんどん すすむ" },
+        { id: "careful", label: "しんちょう・よく考える", icon: "🦉", mood: "「ちょっと まって。よく 見てみよう」", desc: "まわりを よく 見て 計画を たてる" },
+        { id: "cheerful", label: "いつもニコニコ・元気", icon: "☀️", mood: "「わはは！ 今日も いい 天気だね！」", desc: "みんなを 笑顔にする ムードメーカー" },
+        { id: "curious", label: "こうきしん いっぱい", icon: "🔍", mood: "「あれは なにかな？ しらべてみよう！」", desc: "ふしぎな ものを 見つけるのが 大すき" },
+        { id: "crybaby", label: "なきむし・甘えんぼう", icon: "💧", mood: "「うわーん、ひとりじゃ こわいよぉ」", desc: "すぐ 涙が 出ちゃうけど がんばりや" }
+      ],
+
+      talents: [
+        { id: "climb", label: "木のぼりが じょうず", icon: "🌳" },
+        { id: "sing", label: "歌や おどりが 大すき", icon: "🎵" },
+        { id: "run", label: "かけっこが とても 速い", icon: "💨" },
+        { id: "nose", label: "おいしい匂いを 見つける", icon: "👃" },
+        { id: "craft", label: "どうぐを 作るのが とくい", icon: "🛠️" },
+        { id: "animal_talk", label: "虫や 鳥と お話できる", icon: "🐦" }
+      ],
+
+      items: [
+        { id: "lamp", label: "ひかる 小さな らんぷ", icon: "🏮" },
+        { id: "rope", label: "ながくて じょうぶな ロープ", icon: "🪢" },
+        { id: "map", label: "おじいちゃんの 森の地図", icon: "🗺️" },
+        { id: "flute", label: "きれいな 音の 木のふえ", icon: "🪈" },
+        { id: "glass", label: "なんでも 大きく 見える むしめがね", icon: "🔎" },
+        { id: "umbrella", label: "大きな はっぱの かさ", icon: "🍃" },
+        { id: "candy", label: "げんきが 出る きのみアメ", icon: "🍬" },
+        { id: "bell", label: "チリンと なる すず", icon: "🔔" }
+      ],
+
+      catchphrases: [
+        { id: "makasete", label: "「ぼく（わたし）に まかせて！」", icon: "💪" },
+        { id: "daijoubu", label: "「だいじょうぶ、きっと うまくいくよ」", icon: "🍀" },
+        { id: "doushiyou", label: "「うわあ、どうしよう…！」", icon: "💦" },
+        { id: "nandaro", label: "「これって なんだろう？」", icon: "❓" },
+        { id: "isshoni", label: "「ふたりで ちからを あわせよう！」", icon: "🤝" },
+        { id: "yatta", label: "「やったー！ 大せいこう！」", icon: "🎉" },
+        { id: "matte", label: "「ちょっと まって！ かんがえてみよう」", icon: "💡" },
+        { id: "onaka", label: "「なんだか おなかが すいてきたなぁ」", icon: "😋" }
+      ],
+
+      fears: [
+        { id: "scary_things", label: "こわいもの・おばけ・大きな音", icon: "👻" },
+        { id: "high", label: "高い ところが にがて", icon: "🪜" },
+        { id: "dark", label: "くらい もりの中", icon: "🌑" },
+        { id: "water", label: "川や 水たまり", icon: "🌊" },
+        { id: "bugs", label: "大きな むし", icon: "🐛" },
+        { id: "none", label: "こわいものは あまり ない！", icon: "✨" }
+      ],
+
+      foods: [
+        { id: "sweet", label: "あまい 木のみ・はちみつ", icon: "🍯" },
+        { id: "cheese", label: "チーズ・木の実パン", icon: "🧀" },
+        { id: "berry", label: "あまずっぱい 野いちご", icon: "🍓" },
+        { id: "acorn", label: "カリカリの どんぐりクッキー", icon: "🍪" },
+        { id: "mushroom", label: "いい匂いの きのこスープ", icon: "🍄" },
+        { id: "no_sweet", label: "あまいものは ちょっと にがて", icon: "🍋" }
+      ],
+
+      relations: [
+        { id: "best_friends", label: "大の なかよし ともだち", icon: "🤝", desc: "いつも いっしょに あそぶ 最高の コンビ！" },
+        { id: "siblings", label: "きょうだい（お兄ちゃん・妹など）", icon: "🏠", desc: "たよりになる 上の子と、元気な 下の子。" },
+        { id: "opposite", label: "性格が ぜんぜん 反対の ふたり", icon: "⚖️", desc: "ちがう ところがあるから 助け合える！" },
+        { id: "rivals", label: "ちょっと けんかも する ライバル", icon: "⚡", desc: "「ぼくのほうが すごい！」と 言い合うけれど 本当は なかよし。" },
+        { id: "protector", label: "まもる子 と まもられる子", icon: "🛡️", desc: "やさしい 子が こわがりな 子を はげましながら すすむ。" }
+      ],
+
+      eventThemes: [
+        { id: "meet_animal", label: "もりの どうぶつと 出会う", icon: "🦉" },
+        { id: "trouble", label: "こまったこと・ピンチが おきる", icon: "💦" },
+        { id: "adventure", label: "ドキドキの ぼうけんが はじまる", icon: "🧭" },
+        { id: "battle", label: "てきや わるものと たたかう", icon: "⚔️" },
+        { id: "find_secret", label: "ふしぎな もの・たからを 見つける", icon: "✨" },
+        { id: "help_someone", label: "だれかの おてつだい・人だすけをする", icon: "🤲" },
+        { id: "cooperate", label: "ふたりで 力を あわせて のりこえる", icon: "💪" },
+        { id: "lost", label: "道に まよってしまう", icon: "🌲" }
+      ],
+
+      acornReasons: [
+        { id: "present", label: "大切な 人への プレゼント", icon: "🎁", badge: "🎁 大切な 人への プレゼント", desc: "おかあさんや ともだちが よろこぶ 顔を 見たくて さがした 特別な どんぐり。" },
+        { id: "medicine", label: "びょうきや けがが なおる 実", icon: "💊", badge: "🌿 びょうきが なおる ふしぎな実", desc: "ねつを出した 家族や ともだちを 元気にする ための 大切な くすりの実。" },
+        { id: "favorite_food", label: "だれかの 大好物・ごちそう", icon: "🍽️", badge: "🍰 だれかの 大好物・ごちそう", desc: "お祝いパーティーや 特別な 日の お料理に つかう とても おいしい どんぐり。" },
+        { id: "grow_tree", label: "大切に そだてて 大きな 木にする", icon: "🌱", badge: "🌱 そだてて 大きな 木にする", desc: "野原に 植えて、いつか みんなで 遊べる 大きな 木に 育てるため。" },
+        { id: "magic_treasure", label: "ふしぎな 力が ある たからもの", icon: "✨", badge: "✨ ふしぎな 力の たからもの", desc: "ぴかぴか 光ったり、ねがいが かなったりする 森の ひみつの どんぐり。" },
+        { id: "promise", label: "だれかとの やくそくの しるし", icon: "🤝", badge: "🤝 やくそくを まもるため", desc: "「かならず 見つけて くるよ！」と 約束した 大切な どんぐり。" }
+      ]
+    };
+
+    const appState = {
+      currentStep: 1,
+      char1: {
+        name: "ねずた",
+        personalities: ["gentle", "strong_core"],
+        talent: "climb",
+        item: "rope",
+        catchphrase: "daijoubu",
+        fear: "scary_things",
+        food: "sweet",
+        freeNote: ""
+      },
+      char2: {
+        name: "チュウ子",
+        personalities: ["outspoken", "cheerful"],
+        talent: "sing",
+        item: "flute",
+        catchphrase: "makasete",
+        fear: "high",
+        food: "berry",
+        freeNote: ""
+      },
+      relation: "opposite",
+      eventThemes: ["meet_animal", "cooperate"],
+      acornReason: "present",
+      acornNote: ""
+    };
+
+    const INITIAL_STATE = JSON.parse(JSON.stringify(appState));
+    const STORAGE_NAMESPACE = "nezumi-story-work-v1";
+    const DEVICE_KEY = STORAGE_NAMESPACE + ":browser-id";
+    const LAST_NUMBER_KEY = STORAGE_NAMESPACE + ":last-number";
+    const MAX_STUDENT_NUMBER = 50;
+    let browserId = "";
+    let activeNumber = null;
+    let storageAvailable = false;
+
+    function escapeText(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    }
+    function storageKey(number) { return STORAGE_NAMESPACE + ":" + browserId + ":student:" + number; }
+    function initStorage() {
+      try {
+        browserId = localStorage.getItem(DEVICE_KEY);
+        if (!browserId) {
+          browserId = (window.crypto && typeof crypto.randomUUID === "function") ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+          localStorage.setItem(DEVICE_KEY, browserId);
+        }
+        localStorage.setItem(STORAGE_NAMESPACE + ":test", "1");
+        localStorage.removeItem(STORAGE_NAMESPACE + ":test");
+        storageAvailable = true;
+      } catch(e) {
+        storageAvailable = false;
+        document.getElementById("start-storage-info").textContent = "⚠️ このブラウザでは 自動ほぞんが できません。先生に知らせて「予備のほぞん」を つかってね。";
+      }
+    }
+    function readRecord(number) {
+      if (!storageAvailable) return null;
+      const raw = localStorage.getItem(storageKey(number));
+      if (!raw) return null;
+      const record = JSON.parse(raw);
+      if (record.version !== 1 || record.number !== number || !record.state || !record.fields) throw new Error("Invalid record");
+      return record;
+    }
+    function normalizeRecord(record, number) {
+      if (!record || record.version !== 1 || record.number !== number || !record.state || !record.fields) throw new Error("Invalid record");
+      const state = JSON.parse(JSON.stringify(INITIAL_STATE));
+      const incoming = record.state;
+      const str = (v, max, fallback = "") => typeof v === "string" ? v.slice(0, max) : fallback;
+      const option = (v, arr, fallback) => arr.some(o => o.id === v) ? v : fallback;
+      const list = (v, arr, fallback) => {
+        if (!Array.isArray(v)) return fallback;
+        const valid = [...new Set(v.filter(id => arr.some(o => o.id === id)))].slice(0, 2);
+        return valid.length ? valid : fallback;
+      };
+      state.currentStep = Number.isInteger(incoming.currentStep) && incoming.currentStep >= 1 && incoming.currentStep <= 5 ? incoming.currentStep : 1;
+      for (const k of ["char1", "char2"]) {
+        const c = incoming[k] || {}, d = state[k];
+        d.name = str(c.name, 10, d.name).trim() || d.name;
+        d.freeNote = str(c.freeNote, 25);
+        d.personalities = list(c.personalities, MASTER_DATA.personalities, d.personalities);
+        for (const [field, master] of Object.entries({talent:"talents",item:"items",catchphrase:"catchphrases",fear:"fears",food:"foods"})) d[field] = option(c[field], MASTER_DATA[master], d[field]);
+      }
+      state.relation = option(incoming.relation, MASTER_DATA.relations, state.relation);
+      state.eventThemes = list(incoming.eventThemes, MASTER_DATA.eventThemes, state.eventThemes);
+      state.acornReason = option(incoming.acornReason, MASTER_DATA.acornReasons, state.acornReason);
+      state.acornNote = str(incoming.acornNote, 32);
+      return {version:1, number, savedAt: record.savedAt, state, fields:{
+        title:str(record.fields.title,24), body:str(record.fields.body,576), parent:str(record.fields.parent,70)
+      }};
+    }
+    function snapshotStory() {
+      return {version:1, number:activeNumber, savedAt:new Date().toISOString(), state:JSON.parse(JSON.stringify(appState)), fields:{
+        title:document.getElementById("ws-title-input").value,
+        body:document.getElementById("ws-body-input").value,
+        parent:document.getElementById("parent-comment-input").value
+      }};
+    }
+    function setSaveStatus(message, failed = false) {
+      const el = document.getElementById("save-status");
+      el.textContent = message;
+      el.className = "text-xs font-bold " + (failed ? "text-red-800" : "text-emerald-900");
+    }
+    function saveStory() {
+      if (activeNumber === null) return false;
+      if (!storageAvailable) { setSaveStatus("⚠️ 自動ほぞんできません・予備のほぞんをしてね", true); return false; }
+      try {
+        const record = snapshotStory();
+        localStorage.setItem(storageKey(activeNumber), JSON.stringify(record));
+        setSaveStatus("✓ 自動ほぞんずみ " + new Date(record.savedAt).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit",second:"2-digit"}));
+        return true;
+      } catch(e) { setSaveStatus("⚠️ 自動ほぞんできません・予備のほぞんをしてね", true); return false; }
+    }
+    function updateStartButton() {
+      const number = Number(document.getElementById("student-number").value);
+      const button = document.getElementById("start-story");
+      const info = document.getElementById("start-record-info");
+      button.disabled = !(number >= 1 && number <= MAX_STUDENT_NUMBER);
+      button.textContent = "はじめる";
+      info.textContent = "";
+      if (button.disabled) return;
+      try {
+        const record = readRecord(number);
+        if (record) {
+          normalizeRecord(record, number);
+          button.textContent = "つづきから はじめる";
+          info.textContent = "前の お話が あるよ！ " + (record.savedAt ? new Date(record.savedAt).toLocaleString("ja-JP") : "");
+        }
+      } catch(e) {
+        button.disabled = true;
+        info.textContent = "ほぞんしたデータが 読めません。先生に知らせてね。";
+      }
+    }
+    function showNumberScreen(preselect = "") {
+      activeNumber = null;
+      document.getElementById("student-start").hidden = false;
+      document.getElementById("step-nav").hidden = true;
+      document.getElementById("student-tools").hidden = true;
+      for (const id of ["step-character","step-relation","step-card","step-worksheet"]) document.getElementById(id).classList.add("hidden");
+      const select = document.getElementById("student-number");
+      select.innerHTML = '<option value="">番号をえらぶ</option>';
+      for (let n=1;n<=MAX_STUDENT_NUMBER;n++) {
+        const option = document.createElement("option");
+        option.value = n;
+        let saved = false;
+        try { saved = !!readRecord(n); } catch(e) {}
+        option.textContent = n + "ばん" + (saved ? "（つづきあり）" : "");
+        select.appendChild(option);
+      }
+      select.value = String(preselect);
+      updateStartButton();
+      window.scrollTo({top:0});
+    }
+    function activateStory(number, record) {
+      const data = record ? normalizeRecord(record, number) : {state:JSON.parse(JSON.stringify(INITIAL_STATE)),fields:{title:"",body:"",parent:""}};
+      Object.assign(appState,data.state);
+      document.getElementById("ws-title-input").value = data.fields.title;
+      document.getElementById("ws-body-input").value = data.fields.body;
+      document.getElementById("parent-comment-input").value = data.fields.parent;
+      activeNumber = number;
+      try { if (storageAvailable) localStorage.setItem(LAST_NUMBER_KEY,String(number)); } catch(e) {}
+      document.getElementById("student-start").hidden = true;
+      document.getElementById("step-nav").hidden = false;
+      document.getElementById("student-tools").hidden = false;
+      document.getElementById("active-student").textContent = "出席番号 " + number + "ばん";
+      document.querySelectorAll(".student-number-print").forEach(el => el.textContent = number + "ばん");
+      switchStep(appState.currentStep);
+      saveStory();
+    }
+    function startStory() {
+      const number = Number(document.getElementById("student-number").value);
+      if (!Number.isInteger(number) || number < 1 || number > MAX_STUDENT_NUMBER) return;
+      try { activateStory(number,readRecord(number)); }
+      catch(e) { showToast("ほぞんした データが 読めません。先生に知らせてね。"); }
+    }
+    function returnToNumber() {
+      if (!saveStory() && !confirm("自動ほぞんできていません。予備のほぞんをしましたか？ 番号をえらぶ画面にもどりますか？")) return;
+      closeKanaPad();
+      showNumberScreen(activeNumber);
+    }
+    function downloadBackup() {
+      if (activeNumber === null) return;
+      const blob = new Blob([JSON.stringify(snapshotStory(),null,2)],{type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "お話のさくしゃ_" + activeNumber + "ばん_予備ほぞん.json";
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      showToast("予備のデータを ダウンロードしたよ！");
+    }
+    async function restoreBackup(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      input.value = "";
+      try {
+        if (file.size > 1000000) throw new Error("Too large");
+        const number = Number(document.getElementById("student-number").value);
+        if (!Number.isInteger(number) || number < 1 || number > MAX_STUDENT_NUMBER) { showToast("先に 自分の 番号を えらんでね。"); return; }
+        const record = normalizeRecord(JSON.parse(await file.text()),number);
+        if (!confirm(number + "ばんの お話を 読み込みます。今の保存データは このデータに置きかわります。いいですか？")) return;
+        activateStory(number,record);
+        showToast("予備のデータを 読みこんだよ！");
+      } catch(e) { showToast("読みこめない データか、出席番号が ちがうよ。先生に知らせてね。"); }
+    }
+
+    function renderStoryHints(containerId) {
+      const a = appState.char1, b = appState.char2;
+      const label = (list, id) => list.find(o => o.id === id)?.label || "";
+      const eventQuestions = {
+        meet_animal:"どんな どうぶつと 出会う？ その子と 何を 話す？",
+        trouble:"どんな ピンチが おこる？ 2ひきは まず 何を する？",
+        adventure:"森の どこへ 行く？ どんな ことを 見つける？",
+        battle:"どんな あいてが 出てくる？ 2ひきは どうやって のりこえる？",
+        find_secret:"何を 見つける？ それを 見て 2ひきは どう 思う？",
+        help_someone:"だれが こまっている？ 2ひきは 何を して あげる？",
+        cooperate:"1ぴきでは むずかしい ことって 何？ 2ひきは どう 力を あわせる？",
+        lost:"どこで 道に まよう？ 何を たよりに 帰り道を さがす？"
+      };
+      const relationQuestions = {
+        best_friends:"なかよしの 2ひきは どんな ことばを かけ合う？",
+        siblings:"きょうだいの 2ひきは どんな ふうに 助け合う？",
+        opposite:"考え方や 行動が ちがう 2ひきは、こまったとき 何を する？",
+        rivals:"言い合いを したら、どうやって なかなおり する？",
+        protector:"こわいとき、相手を どう はげます？"
+      };
+      const endQuestions = {
+        present:"だれに わたす？ もらった 人は どんな 顔を する？",
+        medicine:"だれを 元気に したい？ どんぐりを とどけたら どうなる？",
+        favorite_food:"だれと どんな ごちそうを 食べる？",
+        grow_tree:"どこに うえる？ 大きな 木に なったら 何を したい？",
+        magic_treasure:"どんな ふしぎな 力が ある？ その力で 何が おこる？",
+        promise:"だれと どんな やくそくを した？ まもれたとき どんな 気もち？"
+      };
+      const rows = [
+        ["はじめ｜2ひきの かんけい", relationQuestions[appState.relation]],
+        ...appState.eventThemes.map(id => ["中｜" + label(MASTER_DATA.eventThemes,id), eventQuestions[id]]),
+        ...[a,b].map(c => ["中｜" + c.name + "の とくいなこと・もちもの",
+          "「" + label(MASTER_DATA.talents,c.talent) + "」と「" + label(MASTER_DATA.items,c.item) + "」。どちらかを どんな ときに つかう？"]),
+        ["中｜気もち・会話", a.name + "は「" + label(MASTER_DATA.personalities,a.personalities[0]) + "」、" + b.name + "は「" + label(MASTER_DATA.personalities,b.personalities[0]) + "」。同じ できごとに どんな ことばを 言う？ " + a.name + "の 口ぐせ" + label(MASTER_DATA.catchphrases,a.catchphrase) + "は いつ 言えるかな？"],
+        ["おわり｜" + label(MASTER_DATA.acornReasons,appState.acornReason),endQuestions[appState.acornReason]]
+      ];
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.replaceChildren();
+      for (const [heading, question] of rows) {
+        const li = document.createElement("li");
+        const strong = document.createElement("strong");
+        strong.textContent = heading;
+        li.append(strong,document.createTextNode(question || ""));
+        el.appendChild(li);
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toast-box");
+      document.getElementById("toast-text").textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add("hidden");
+      }, 2800);
+    }
+
+    function switchStep(stepNum) {
+      if (activeNumber === null) return;
+      appState.currentStep = stepNum;
+      [1, 2, 3, 4, 5].forEach(n => {
+        const btn = document.getElementById(`nav-step-${n}`);
+        if (n === stepNum) {
+          btn.className = "btn-pop px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-black bg-white text-amber-950 border-2 border-amber-800 ring-2 ring-amber-300";
+        } else {
+          btn.className = n === 5
+            ? "btn-pop px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-black bg-emerald-100 text-emerald-900 border-2 border-emerald-600"
+            : "btn-pop px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-black bg-amber-100 text-amber-800 border-2 border-amber-500";
+        }
+      });
+
+      document.getElementById("step-character").classList.add("hidden");
+      document.getElementById("step-relation").classList.add("hidden");
+      document.getElementById("step-card").classList.add("hidden");
+      document.getElementById("step-worksheet").classList.add("hidden");
+
+      if (stepNum === 1 || stepNum === 2) {
+        document.getElementById("step-character").classList.remove("hidden");
+        renderCharacterEditor(stepNum);
+      } else if (stepNum === 3) {
+        document.getElementById("step-relation").classList.remove("hidden");
+        renderRelationStep();
+      } else if (stepNum === 4) {
+        document.getElementById("step-card").classList.remove("hidden");
+        renderFinalCard();
+      } else if (stepNum === 5) {
+        document.getElementById("step-worksheet").classList.remove("hidden");
+        renderWorksheetStep();
+      }
+      saveStory();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goNextFromChar() {
+      if (appState.currentStep === 1) {
+        switchStep(2);
+      } else {
+        switchStep(3);
+      }
+    }
+
+    // =========================================================
+    // ねずみSVGイラスト生成
+    // =========================================================
+    function generateMouseSVG(charIndex, charData) {
+      const isFirst = charIndex === 1;
+      const furMain = isFirst ? "#A66E38" : "#D97736";
+      const furLight = isFirst ? "#C68B53" : "#EA9456";
+      const earInner = isFirst ? "#E6A87C" : "#F5B895";
+      const vestColor = isFirst ? "#3B82F6" : "#FACC15";
+      const bagColor = isFirst ? "#FACC15" : "#EF4444";
+
+      const hasShy = charData.personalities.includes("shy") || charData.personalities.includes("crybaby");
+      const hasBrave = charData.personalities.includes("brave") || charData.personalities.includes("strong_core");
+      const hasOutspoken = charData.personalities.includes("outspoken") || charData.personalities.includes("cheerful");
+
+      let browSVG = "";
+      if (hasBrave) {
+        browSVG = `
+          <path d="M 76 74 L 90 80" stroke="#451A03" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M 124 74 L 110 80" stroke="#451A03" stroke-width="3.5" stroke-linecap="round"/>
+        `;
+      } else if (hasShy) {
+        browSVG = `
+          <path d="M 76 80 L 89 75" stroke="#451A03" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 124 80 L 111 75" stroke="#451A03" stroke-width="3" stroke-linecap="round"/>
+        `;
+      }
+
+      let mouthSVG = `<path d="M 92 106 Q 100 114 108 106" fill="none" stroke="#451A03" stroke-width="3" stroke-linecap="round"/>`;
+      if (hasOutspoken) {
+        mouthSVG = `<ellipse cx="100" cy="108" rx="7" ry="6" fill="#EF4444" stroke="#451A03" stroke-width="2.5"/>`;
+      } else if (hasShy) {
+        mouthSVG = `<path d="M 95 109 Q 100 106 105 109" fill="none" stroke="#451A03" stroke-width="3" stroke-linecap="round"/>`;
+      }
+
+      return `
+        <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 135 155 Q 175 145 168 115 Q 163 98 175 92" fill="none" stroke="${furMain}" stroke-width="5" stroke-linecap="round"/>
+          <ellipse cx="84" cy="174" rx="12" ry="7" fill="${furMain}" stroke="#451A03" stroke-width="2.5"/>
+          <ellipse cx="116" cy="174" rx="12" ry="7" fill="${furMain}" stroke="#451A03" stroke-width="2.5"/>
+          <ellipse cx="100" cy="138" rx="32" ry="36" fill="${furMain}" stroke="#451A03" stroke-width="3"/>
+          <ellipse cx="100" cy="142" rx="20" ry="24" fill="${furLight}"/>
+          <path d="M 73 114 L 88 114 L 88 166 L 71 162 Z" fill="${vestColor}" stroke="#451A03" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M 127 114 L 112 114 L 112 166 L 129 162 Z" fill="${vestColor}" stroke="#451A03" stroke-width="2.5" stroke-linejoin="round"/>
+          ${isFirst
+            ? `<rect x="122" y="120" width="16" height="28" rx="7" fill="${bagColor}" stroke="#451A03" stroke-width="2.5"/>`
+            : `<line x1="78" y1="115" x2="124" y2="152" stroke="${bagColor}" stroke-width="5" stroke-linecap="round"/>
+               <circle cx="125" cy="153" r="12" fill="${bagColor}" stroke="#451A03" stroke-width="2.5"/>`
+          }
+          <ellipse cx="64" cy="132" rx="14" ry="8" transform="rotate(-25 64 132)" fill="${furMain}" stroke="#451A03" stroke-width="2.5"/>
+          <ellipse cx="136" cy="132" rx="14" ry="8" transform="rotate(25 136 132)" fill="${furMain}" stroke="#451A03" stroke-width="2.5"/>
+          <circle cx="62" cy="56" r="22" fill="${furMain}" stroke="#451A03" stroke-width="3"/>
+          <circle cx="63" cy="57" r="13" fill="${earInner}"/>
+          <circle cx="138" cy="56" r="22" fill="${furMain}" stroke="#451A03" stroke-width="3"/>
+          <circle cx="137" cy="57" r="13" fill="${earInner}"/>
+          <path d="M 62 86 C 62 60, 138 60, 138 86 C 138 106, 118 118, 100 118 C 82 118, 62 106, 62 86 Z" fill="${furMain}" stroke="#451A03" stroke-width="3"/>
+          <circle cx="84" cy="86" r="5" fill="#1F2937"/>
+          <circle cx="82.5" cy="84.5" r="1.8" fill="#FFFFFF"/>
+          <circle cx="116" cy="86" r="5" fill="#1F2937"/>
+          <circle cx="114.5" cy="84.5" r="1.8" fill="#FFFFFF"/>
+          ${browSVG}
+          <ellipse cx="74" cy="96" rx="7" ry="4" fill="#FDA4AF" opacity="0.75"/>
+          <ellipse cx="126" cy="96" rx="7" ry="4" fill="#FDA4AF" opacity="0.75"/>
+          <ellipse cx="100" cy="96" rx="6" ry="4.5" fill="#1F2937"/>
+          <circle cx="98" cy="94.5" r="1.5" fill="#FFFFFF"/>
+          ${mouthSVG}
+          <line x1="52" y1="92" x2="72" y2="95" stroke="#451A03" stroke-width="2" stroke-linecap="round"/>
+          <line x1="50" y1="101" x2="71" y2="100" stroke="#451A03" stroke-width="2" stroke-linecap="round"/>
+          <line x1="148" y1="92" x2="128" y2="95" stroke="#451A03" stroke-width="2" stroke-linecap="round"/>
+          <line x1="150" y1="101" x2="129" y2="100" stroke="#451A03" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    // =========================================================
+    // どんぐりSVGイラスト生成
+    // =========================================================
+    function generateAcornSVG(reasonId) {
+      let extraSVG = "";
+      let bodyColor = "#D97706";
+      let capColor = "#78350F";
+
+      if (reasonId === "present") {
+        extraSVG = `
+          <rect x="64" y="55" width="12" height="58" fill="#EF4444"/>
+          <rect x="44" y="78" width="52" height="10" fill="#EF4444"/>
+          <path d="M 70 78 C 52 62, 46 82, 70 83 C 94 82, 88 62, 70 78 Z" fill="#F87171" stroke="#991B1B" stroke-width="2"/>
+          <circle cx="70" cy="81" r="4.5" fill="#DC2626"/>
+        `;
+      } else if (reasonId === "medicine") {
+        bodyColor = "#10B981";
+        extraSVG = `
+          <path d="M 96 42 Q 116 32 112 52 Q 96 56 96 42 Z" fill="#34D399" stroke="#065F46" stroke-width="2"/>
+          <circle cx="38" cy="54" r="4" fill="#FDE047"/>
+          <circle cx="106" cy="88" r="5" fill="#FDE047"/>
+          <path d="M 70 72 L 70 92 M 60 82 L 80 82" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+        `;
+      } else if (reasonId === "favorite_food") {
+        bodyColor = "#F59E0B";
+        extraSVG = `
+          <path d="M 35 66 Q 38 60 41 66 Q 47 69 41 72 Q 38 78 35 72 Q 29 69 35 66 Z" fill="#F43F5E"/>
+          <path d="M 102 48 Q 105 42 108 48 Q 114 51 108 54 Q 105 60 102 54 Q 96 51 102 48 Z" fill="#F43F5E"/>
+        `;
+      } else if (reasonId === "grow_tree") {
+        extraSVG = `
+          <path d="M 70 28 Q 52 14 48 30 Q 62 34 70 28 Z" fill="#22C55E" stroke="#14532D" stroke-width="2"/>
+          <path d="M 70 28 Q 88 14 92 30 Q 78 34 70 28 Z" fill="#4ADE80" stroke="#14532D" stroke-width="2"/>
+          <path d="M 104 75 Q 112 88 104 94 Q 96 88 104 75 Z" fill="#38BDF8"/>
+        `;
+      } else if (reasonId === "magic_treasure") {
+        bodyColor = "#FBBF24";
+        capColor = "#92400E";
+        extraSVG = `
+          <polygon points="36,44 39,51 46,52 41,57 42,64 36,60 30,64 31,57 26,52 33,51" fill="#FDE047" stroke="#D97706" stroke-width="1.5"/>
+          <polygon points="105,62 107,67 113,68 109,72 110,78 105,75 100,78 101,72 97,68 103,67" fill="#FDE047" stroke="#D97706" stroke-width="1.5"/>
+          <circle cx="70" cy="82" r="10" fill="#FEF9C3" opacity="0.7"/>
+        `;
+      } else if (reasonId === "promise") {
+        extraSVG = `
+          <path d="M 42 82 C 42 74, 52 74, 52 82 C 52 90, 42 96, 42 96 C 42 96, 32 90, 32 82 C 32 74, 42 74, 42 82 Z" fill="#FB7185" stroke="#BE123C" stroke-width="2"/>
+          <path d="M 100 50 C 100 44, 108 44, 108 50 C 108 56, 100 61, 100 61 C 100 61, 92 56, 92 50 C 92 44, 100 44, 100 50 Z" fill="#FB7185" stroke="#BE123C" stroke-width="2"/>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="70" cy="122" rx="26" ry="6" fill="#E5E7EB"/>
+          <path d="M 45 56 C 42 88, 54 110, 70 116 C 86 110, 98 88, 95 56 Z" fill="${bodyColor}" stroke="#451A03" stroke-width="3.5"/>
+          <path d="M 53 66 C 52 82, 56 96, 63 104" fill="none" stroke="#FEF3C7" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+          <path d="M 67 36 L 71 22 L 77 24 L 73 36 Z" fill="#451A03"/>
+          <path d="M 40 56 C 40 36, 100 36, 100 56 C 100 62, 40 62, 40 56 Z" fill="${capColor}" stroke="#451A03" stroke-width="3.5"/>
+          <line x1="52" y1="43" x2="62" y2="57" stroke="#451A03" stroke-width="2"/>
+          <line x1="66" y1="41" x2="76" y2="57" stroke="#451A03" stroke-width="2"/>
+          <line x1="80" y1="43" x2="90" y2="57" stroke="#451A03" stroke-width="2"/>
+          <line x1="88" y1="43" x2="78" y2="57" stroke="#451A03" stroke-width="2"/>
+          <line x1="74" y1="41" x2="64" y2="57" stroke="#451A03" stroke-width="2"/>
+          <line x1="60" y1="43" x2="50" y2="57" stroke="#451A03" stroke-width="2"/>
+          ${extraSVG}
+        </svg>
+      `;
+    }
+
+    // =========================================================
+    // ワークシート用「最初の挿絵」＆「最後の挿絵」
+    // =========================================================
+    function generateStorySceneSVG(sceneType) {
+      if (sceneType === "start") {
+        return `
+          <svg viewBox="0 0 180 160" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="startBgGrad" cx="50%" cy="45%" r="65%">
+                <stop offset="0%" stop-color="#D9F99D"/>
+                <stop offset="65%" stop-color="#A3E635"/>
+                <stop offset="100%" stop-color="#65A30D"/>
+              </radialGradient>
+              <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="4" result="blur"/>
+                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+              </filter>
+            </defs>
+            <rect width="180" height="160" rx="14" fill="url(#startBgGrad)"/>
+            <path d="M 24 38 L 28 45 L 33 37" fill="none" stroke="#4D7C0F" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 142 32 L 146 39 L 151 31" fill="none" stroke="#4D7C0F" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 18 118 L 22 126 L 27 117" fill="none" stroke="#4D7C0F" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 86 144 L 90 151 L 95 143" fill="none" stroke="#4D7C0F" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 152 136 L 156 143 L 161 135" fill="none" stroke="#4D7C0F" stroke-width="2" stroke-linecap="round"/>
+
+            <circle cx="106" cy="46" r="28" fill="#FEF9C3" opacity="0.65" filter="url(#glowSoft)"/>
+            <circle cx="106" cy="46" r="22" fill="#FFFFFF" stroke="#ECFCCB" stroke-width="2"/>
+            <g transform="translate(106, 46) rotate(22)">
+              <path d="M -8 -4 C -9 10, -4 18, 0 21 C 4 18, 9 10, 8 -4 Z" fill="#B91C1C" stroke="#7F1D1D" stroke-width="1.5"/>
+              <path d="M -4 -1 C -4 6, -2 12, 0 15" fill="none" stroke="#FCA5A5" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M -10 -4 C -10 -12, 10 -12, 10 -4 C 10 -1, -10 -1, -10 -4 Z" fill="#D97706" stroke="#78350F" stroke-width="1.5"/>
+              <line x1="-5" y1="-9" x2="0" y2="-3" stroke="#78350F" stroke-width="1"/>
+              <line x1="2" y1="-9" x2="6" y2="-3" stroke="#78350F" stroke-width="1"/>
+              <path d="M -1 -11 L 1 -16 L 3 -15 L 1 -11 Z" fill="#78350F"/>
+            </g>
+
+            <g transform="translate(46, 86)">
+              <path d="M -10 38 Q -24 34 -20 20" fill="none" stroke="#78350F" stroke-width="2"/>
+              <ellipse cx="-4" cy="44" rx="5" ry="3" fill="#92400E"/>
+              <ellipse cx="6" cy="44" rx="5" ry="3" fill="#92400E"/>
+              <rect x="6" y="14" width="8" height="15" rx="4" fill="#FACC15" stroke="#A16207" stroke-width="1.2"/>
+              <ellipse cx="0" cy="26" rx="10" ry="15" fill="#92400E"/>
+              <rect x="-7" y="16" width="14" height="16" rx="3" fill="#2563EB"/>
+              <line x1="-1" y1="16" x2="-1" y2="32" stroke="#93C5FD" stroke-width="1.5"/>
+              <path d="M -9 20 L -17 13" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
+              <path d="M 8 20 L 14 25" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="-7" cy="-16" r="8" fill="#92400E"/>
+              <circle cx="-7" cy="-16" r="4.5" fill="#B45309"/>
+              <circle cx="8" cy="-16" r="8" fill="#92400E"/>
+              <circle cx="8" cy="-16" r="4.5" fill="#B45309"/>
+              <ellipse cx="0" cy="-2" rx="10" ry="15" fill="#92400E"/>
+              <circle cx="-3" cy="-2" r="1.8" fill="#1F2937"/>
+              <circle cx="4" cy="-2" r="1.8" fill="#1F2937"/>
+              <circle cx="1" cy="11" r="3" fill="#1F2937"/>
+            </g>
+
+            <g transform="translate(116, 102)">
+              <path d="M 14 26 Q 28 20 24 6" fill="none" stroke="#9A3412" stroke-width="2"/>
+              <ellipse cx="-6" cy="34" rx="6" ry="3.5" fill="#C2410C"/>
+              <ellipse cx="8" cy="34" rx="6" ry="3.5" fill="#C2410C"/>
+              <ellipse cx="2" cy="18" rx="13" ry="14" fill="#C2410C"/>
+              <path d="M -9 9 L 12 9 L 10 24 L -10 24 Z" fill="#FACC15"/>
+              <line x1="-4" y1="9" x2="14" y2="23" stroke="#DC2626" stroke-width="3"/>
+              <circle cx="15" cy="24" r="6" fill="#DC2626"/>
+              <path d="M -10 13 L -18 9" stroke="#C2410C" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M 12 12 L 19 6" stroke="#C2410C" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="-4" cy="-16" r="8.5" fill="#C2410C"/>
+              <circle cx="10" cy="-15" r="8.5" fill="#C2410C"/>
+              <ellipse cx="0" cy="-2" rx="13" ry="12" fill="#C2410C"/>
+              <circle cx="-13" cy="1" r="3.5" fill="#1F2937"/>
+              <circle cx="-5" cy="-4" r="1.8" fill="#1F2937"/>
+              <circle cx="2" cy="-3" r="1.8" fill="#1F2937"/>
+              <path d="M -8 5 Q -4 10 1 6" fill="none" stroke="#451A03" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M -3 7 Q -1 11 1 7" fill="#F43F5E"/>
+            </g>
+          </svg>
+        `;
+      } else {
+        return `
+          <svg viewBox="0 0 180 160" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="sunsetSkyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#BAE6FD"/>
+                <stop offset="35%" stop-color="#F0F9FF"/>
+                <stop offset="75%" stop-color="#FFEDD5"/>
+                <stop offset="100%" stop-color="#FED7AA"/>
+              </linearGradient>
+              <linearGradient id="meadowEndGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#84CC16"/>
+                <stop offset="100%" stop-color="#65A30D"/>
+              </linearGradient>
+            </defs>
+            <rect width="180" height="82" rx="12" fill="url(#sunsetSkyGrad)"/>
+            <ellipse cx="44" cy="28" rx="14" ry="7" fill="#FBCFE8" opacity="0.7"/>
+            <ellipse cx="128" cy="22" rx="18" ry="6" fill="#FBCFE8" opacity="0.6"/>
+            <ellipse cx="86" cy="48" rx="34" ry="12" fill="#FDBA74" opacity="0.45"/>
+
+            <path d="M 0 74 Q 28 60 56 72 Q 74 66 90 74 L 90 84 L 0 84 Z" fill="#15803D"/>
+            <path d="M 105 74 Q 134 62 156 54 Q 170 48 180 56 L 180 84 L 105 84 Z" fill="#65A30D"/>
+            <rect x="0" y="72" width="180" height="88" rx="10" fill="url(#meadowEndGrad)"/>
+
+            <path d="M 122 72 Q 136 96 154 114 Q 168 128 176 144 L 180 144 L 180 132 Q 164 114 146 98 Q 132 84 126 72 Z" fill="#BAE6FD" stroke="#7DD3FC" stroke-width="1"/>
+
+            <path d="M 24 122 L 28 130 L 33 121" fill="none" stroke="#4D7C0F" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 88 136 L 92 144 L 97 135" fill="none" stroke="#4D7C0F" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 142 132 L 146 140 L 151 131" fill="none" stroke="#4D7C0F" stroke-width="2" stroke-linecap="round"/>
+
+            <g transform="translate(68, 102)">
+              <path d="M -12 24 Q -26 16 -22 2" fill="none" stroke="#78350F" stroke-width="2"/>
+              <ellipse cx="-6" cy="32" rx="5.5" ry="3" fill="#92400E"/>
+              <ellipse cx="7" cy="32" rx="5.5" ry="3" fill="#92400E"/>
+              <ellipse cx="-12" cy="14" rx="7" ry="10" fill="#FACC15" stroke="#A16207" stroke-width="1.2"/>
+              <ellipse cx="0" cy="16" rx="11" ry="13" fill="#92400E"/>
+              <rect x="-6" y="7" width="13" height="16" rx="3" fill="#2563EB"/>
+              <path d="M -8 10 L -15 2" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
+              <path d="M 10 11 L 17 7" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
+              <g transform="rotate(-18)">
+                <circle cx="-4" cy="-16" r="8" fill="#92400E"/>
+                <circle cx="9" cy="-15" r="8" fill="#92400E"/>
+                <ellipse cx="0" cy="-3" rx="11" ry="12" fill="#92400E"/>
+                <circle cx="-11" cy="-5" r="3" fill="#1F2937"/>
+                <circle cx="-3" cy="-6" r="1.8" fill="#1F2937"/>
+                <path d="M -6 2 Q -2 7 2 2 Z" fill="#F43F5E"/>
+              </g>
+            </g>
+
+            <g transform="translate(124, 110)">
+              <path d="M -12 20 Q -24 14 -20 2" fill="none" stroke="#9A3412" stroke-width="2"/>
+              <ellipse cx="-6" cy="28" rx="5.5" ry="3" fill="#C2410C"/>
+              <ellipse cx="7" cy="28" rx="5.5" ry="3" fill="#C2410C"/>
+              <ellipse cx="0" cy="14" rx="12" ry="12" fill="#C2410C"/>
+              <path d="M -9 6 L 9 6 L 8 19 L -9 19 Z" fill="#FACC15"/>
+              <path d="M -10 10 L -17 15" stroke="#C2410C" stroke-width="4" stroke-linecap="round"/>
+              <path d="M 10 8 L 16 2" stroke="#C2410C" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="8" cy="14" r="4.5" fill="#D97706" stroke="#78350F" stroke-width="1"/>
+              <circle cx="15" cy="14" r="4.5" fill="#D97706" stroke="#78350F" stroke-width="1"/>
+              <path d="M 3 15 L 20 15 L 18 25 Q 11 28 5 25 Z" fill="#DC2626"/>
+              <line x1="-4" y1="6" x2="10" y2="16" stroke="#DC2626" stroke-width="2.5"/>
+              <circle cx="-3" cy="-15" r="8" fill="#C2410C"/>
+              <circle cx="10" cy="-14" r="8" fill="#C2410C"/>
+              <ellipse cx="0" cy="-2" rx="12" ry="11" fill="#C2410C"/>
+              <circle cx="-12" cy="0" r="3" fill="#1F2937"/>
+              <circle cx="-4" cy="-4" r="1.8" fill="#1F2937"/>
+              <path d="M -6 3 Q -2 8 2 3 Z" fill="#F43F5E"/>
+            </g>
+          </svg>
+        `;
+      }
+    }
+
+    // =========================================================
+    // ステップ 1 & 2 描画・操作
+    // =========================================================
+    function renderCharacterEditor(stepNum) {
+      const charKey = stepNum === 1 ? "char1" : "char2";
+      const charData = appState[charKey];
+      const otherCharData = stepNum === 1 ? appState.char2 : appState.char1;
+
+      const badge = document.getElementById("char-badge");
+      if (stepNum === 1) {
+        badge.textContent = "1ぴきめの ねずみ（青いベスト・黄色いリュック）";
+        badge.className = "inline-block bg-blue-600 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-full mb-1";
+        document.getElementById("btn-next-char-label").textContent = "つぎへ：2ひきめの ねずみを きめる";
+      } else {
+        badge.textContent = "2ひきめの ねずみ（黄色いベスト・赤いポシェット）";
+        badge.className = "inline-block bg-orange-600 text-white text-xs sm:text-sm font-black px-3 py-1 rounded-full mb-1";
+        document.getElementById("btn-next-char-label").textContent = "つぎへ：ふたりの かんけい ＆ お話のたね";
+      }
+
+      document.getElementById("char-name-input").value = charData.name;
+      document.getElementById("char-free-note").value = charData.freeNote;
+      document.getElementById("char-svg-container").innerHTML = generateMouseSVG(stepNum, charData);
+      document.getElementById("char-illustration-bg").style.backgroundColor = stepNum === 1 ? "#EFF6FF" : "#FFF7ED";
+
+      const mainP = MASTER_DATA.personalities.find(p => p.id === charData.personalities[0]) || MASTER_DATA.personalities[0];
+      document.getElementById("char-mood-bubble").textContent = mainP.mood;
+      document.getElementById("personality-count").textContent = `${charData.personalities.length} / 2`;
+
+      // 左側の「いま えらんでいる とくちょう」に全6カテゴリーをすべて表示
+      const tagsContainer = document.getElementById("char-selected-tags");
+      const tagItems = [];
+      charData.personalities.forEach(pid => {
+        const p = MASTER_DATA.personalities.find(x => x.id === pid);
+        if (p) tagItems.push(`<span class="bg-rose-100 text-rose-900 text-xs font-black px-2.5 py-1 rounded-full border border-rose-300">${p.icon} ${p.label}</span>`);
+      });
+      const tal = MASTER_DATA.talents.find(x => x.id === charData.talent);
+      if (tal) tagItems.push(`<span class="bg-sky-100 text-sky-900 text-xs font-black px-2.5 py-1 rounded-full border border-sky-300">${tal.icon} とくい：${tal.label}</span>`);
+      const itm = MASTER_DATA.items.find(x => x.id === charData.item);
+      if (itm) tagItems.push(`<span class="bg-amber-100 text-amber-950 text-xs font-black px-2.5 py-1 rounded-full border border-amber-300">${itm.icon} もちもの：${itm.label}</span>`);
+      const cp = MASTER_DATA.catchphrases.find(x => x.id === charData.catchphrase);
+      if (cp) tagItems.push(`<span class="bg-emerald-100 text-emerald-900 text-xs font-black px-2.5 py-1 rounded-full border border-emerald-300">${cp.icon} ${cp.label}</span>`);
+      const fr = MASTER_DATA.fears.find(x => x.id === charData.fear);
+      if (fr) tagItems.push(`<span class="bg-purple-100 text-purple-900 text-xs font-black px-2.5 py-1 rounded-full border border-purple-300">${fr.icon} にがて：${fr.label}</span>`);
+      const fd = MASTER_DATA.foods.find(x => x.id === charData.food);
+      if (fd) tagItems.push(`<span class="bg-orange-100 text-orange-900 text-xs font-black px-2.5 py-1 rounded-full border border-orange-300">${fd.icon} すき：${fd.label}</span>`);
+      tagsContainer.innerHTML = tagItems.join("");
+
+      const pGrid = document.getElementById("grid-personality");
+      pGrid.innerHTML = MASTER_DATA.personalities.map(p => {
+        const isSelected = charData.personalities.includes(p.id);
+        const isOtherHas = stepNum === 2 && otherCharData.personalities.includes(p.id);
+        return `
+          <button type="button" onclick="togglePersonality('${p.id}')"
+            class="option-card text-left p-2.5 rounded-2xl border-2 ${isSelected ? 'selected' : 'border-gray-200 bg-gray-50/60 hover:bg-amber-50'}">
+            <div class="flex items-center justify-between">
+              <span class="text-xl">${p.icon}</span>
+              ${isOtherHas ? `<span class="text-[10px] font-black bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded-full">1ぴきめも</span>` : ''}
+            </div>
+            <p class="text-xs sm:text-sm font-black text-amber-950 mt-1 leading-snug">${p.label}</p>
+            <p class="text-[11px] font-bold text-gray-600 mt-0.5 leading-tight">${p.desc}</p>
+          </button>
+        `;
+      }).join("");
+
+      renderSingleChoiceGrid("grid-talent", MASTER_DATA.talents, charData.talent, "talent");
+      renderSingleChoiceGrid("grid-item", MASTER_DATA.items, charData.item, "item");
+      renderSingleChoiceGrid("grid-catchphrase", MASTER_DATA.catchphrases, charData.catchphrase, "catchphrase");
+      renderSingleChoiceGrid("grid-fear", MASTER_DATA.fears, charData.fear, "fear");
+      renderSingleChoiceGrid("grid-food", MASTER_DATA.foods, charData.food, "food");
+      saveStory();
+    }
+
+    function renderSingleChoiceGrid(elementId, items, selectedId, fieldName) {
+      const container = document.getElementById(elementId);
+      container.innerHTML = items.map(item => {
+        const isSelected = item.id === selectedId;
+        return `
+          <button type="button" onclick="selectCharField('${fieldName}', '${item.id}')"
+            class="option-card text-left p-2.5 rounded-2xl border-2 flex items-center gap-2 ${isSelected ? 'selected' : 'border-gray-200 bg-gray-50/60 hover:bg-amber-50'}">
+            <span class="text-xl shrink-0">${item.icon}</span>
+            <span class="text-xs sm:text-sm font-black text-amber-950 leading-snug">${item.label}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function updateCharName(val) {
+      const charKey = appState.currentStep === 1 ? "char1" : "char2";
+      appState[charKey].name = val.trim() || (appState.currentStep === 1 ? "ねずた" : "チュウ子");
+      saveStory();
+    }
+
+    function suggestName() {
+      const isFirst = appState.currentStep === 1;
+      const list = isFirst ? MASTER_DATA.nameSuggestions1 : MASTER_DATA.nameSuggestions2;
+      const charKey = isFirst ? "char1" : "char2";
+      const current = appState[charKey].name;
+      const idx = list.indexOf(current);
+      const nextName = list[(idx + 1) % list.length];
+      appState[charKey].name = nextName;
+      document.getElementById("char-name-input").value = nextName;
+      saveStory();
+      showToast(`なまえを「${nextName}」に したよ！`);
+    }
+
+    function updateCharFreeNote(val) {
+      const charKey = appState.currentStep === 1 ? "char1" : "char2";
+      appState[charKey].freeNote = val;
+      saveStory();
+    }
+
+    function togglePersonality(pid) {
+      const charKey = appState.currentStep === 1 ? "char1" : "char2";
+      const list = appState[charKey].personalities;
+      const idx = list.indexOf(pid);
+
+      if (idx >= 0) {
+        if (list.length === 1) {
+          showToast("せいかくは 1つ いじょう えらんでね！");
+          return;
+        }
+        list.splice(idx, 1);
+      } else {
+        if (list.length >= 2) {
+          list.shift();
+        }
+        list.push(pid);
+      }
+      renderCharacterEditor(appState.currentStep);
+    }
+
+    function selectCharField(fieldName, value) {
+      const charKey = appState.currentStep === 1 ? "char1" : "char2";
+      appState[charKey][fieldName] = value;
+      renderCharacterEditor(appState.currentStep);
+    }
+
+    function randomizeCharacter() {
+      const stepNum = appState.currentStep;
+      const charKey = stepNum === 1 ? "char1" : "char2";
+      const names = stepNum === 1 ? MASTER_DATA.nameSuggestions1 : MASTER_DATA.nameSuggestions2;
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)].id;
+
+      const p1 = pick(MASTER_DATA.personalities);
+      let p2 = pick(MASTER_DATA.personalities);
+      while (p2 === p1) p2 = pick(MASTER_DATA.personalities);
+
+      appState[charKey] = {
+        name: names[Math.floor(Math.random() * names.length)],
+        personalities: [p1, p2],
+        talent: pick(MASTER_DATA.talents),
+        item: pick(MASTER_DATA.items),
+        catchphrase: pick(MASTER_DATA.catchphrases),
+        fear: pick(MASTER_DATA.fears),
+        food: pick(MASTER_DATA.foods),
+        freeNote: ""
+      };
+      renderCharacterEditor(stepNum);
+      showToast("おまかせで キャラクターを つくったよ！");
+    }
+
+    // =========================================================
+    // ステップ 3 : 関係・できごとテーマ・どんぐりの理由
+    // =========================================================
+    function renderRelationStep() {
+      renderMiniCharSummary("rel-preview-1", 1, appState.char1);
+      renderMiniCharSummary("rel-preview-2", 2, appState.char2);
+
+      const relGrid = document.getElementById("grid-relation");
+      relGrid.innerHTML = MASTER_DATA.relations.map(rel => {
+        const isSelected = appState.relation === rel.id;
+        return `
+          <button type="button" onclick="selectRelation('${rel.id}')"
+            class="option-card text-left p-3.5 rounded-2xl border-2 ${isSelected ? 'selected' : 'border-gray-200 bg-gray-50/70 hover:bg-emerald-50'}">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-2xl">${rel.icon}</span>
+              <span class="text-sm sm:text-base font-black text-emerald-950">${rel.label}</span>
+            </div>
+            <p class="text-xs font-bold text-gray-700 leading-relaxed">${rel.desc}</p>
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("event-theme-count").textContent = `${appState.eventThemes.length} / 2`;
+      const evGrid = document.getElementById("grid-event-theme");
+      evGrid.innerHTML = MASTER_DATA.eventThemes.map(ev => {
+        const isSelected = appState.eventThemes.includes(ev.id);
+        return `
+          <button type="button" onclick="toggleEventTheme('${ev.id}')"
+            class="option-card text-left p-3 rounded-2xl border-2 flex flex-col items-center text-center justify-center gap-1.5 ${isSelected ? 'selected' : 'border-gray-200 bg-gray-50/70 hover:bg-sky-50'}">
+            <span class="text-2xl">${ev.icon}</span>
+            <span class="text-xs sm:text-sm font-black text-sky-950 leading-snug">${ev.label}</span>
+          </button>
+        `;
+      }).join("");
+
+      const currentAcorn = MASTER_DATA.acornReasons.find(a => a.id === appState.acornReason) || MASTER_DATA.acornReasons[0];
+      document.getElementById("acorn-svg-preview").innerHTML = generateAcornSVG(currentAcorn.id);
+      document.getElementById("acorn-reason-badge").textContent = currentAcorn.badge;
+      document.getElementById("acorn-reason-desc").textContent = currentAcorn.desc;
+      document.getElementById("acorn-note-input").value = appState.acornNote;
+
+      const acornGrid = document.getElementById("grid-acorn-reason");
+      acornGrid.innerHTML = MASTER_DATA.acornReasons.map(ac => {
+        const isSelected = appState.acornReason === ac.id;
+        return `
+          <button type="button" onclick="selectAcornReason('${ac.id}')"
+            class="option-card text-left p-2.5 rounded-2xl border-2 flex items-center gap-2 ${isSelected ? 'selected' : 'border-gray-200 bg-gray-50/70 hover:bg-amber-50'}">
+            <span class="text-xl shrink-0">${ac.icon}</span>
+            <span class="text-xs sm:text-sm font-black text-amber-950 leading-snug">${ac.label}</span>
+          </button>
+        `;
+      }).join("");
+      renderStoryHints("relation-hints");
+      saveStory();
+    }
+
+    function renderMiniCharSummary(containerId, charNum, charData) {
+      const container = document.getElementById(containerId);
+      const pLabels = charData.personalities
+        .map(id => MASTER_DATA.personalities.find(p => p.id === id)?.label)
+        .filter(Boolean)
+        .join("・");
+      const itemObj = MASTER_DATA.items.find(i => i.id === charData.item);
+      const cpObj = MASTER_DATA.catchphrases.find(c => c.id === charData.catchphrase);
+
+      container.innerHTML = `
+        <div class="w-20 h-20 shrink-0 rounded-2xl p-1 border border-amber-200 ${charNum === 1 ? 'bg-blue-50' : 'bg-orange-50'}">
+          ${generateMouseSVG(charNum, charData)}
+        </div>
+        <div class="min-w-0 flex-1">
+          <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${charNum === 1 ? 'bg-blue-600 text-white' : 'bg-orange-600 text-white'}">
+            ${charNum}ぴきめ
+          </span>
+          <h4 class="text-base sm:text-lg font-black text-amber-950 mt-0.5 truncate">${escapeText(charData.name)}</h4>
+          <p class="text-xs font-bold text-amber-900 truncate">💖 ${pLabels}</p>
+          <p class="text-xs font-bold text-gray-700 truncate">${itemObj ? itemObj.icon + ' ' + itemObj.label : ''}</p>
+          <p class="text-[11px] font-bold text-emerald-800 truncate">${cpObj ? cpObj.icon + ' ' + cpObj.label : ''}</p>
+        </div>
+      `;
+    }
+
+    function selectRelation(relId) {
+      appState.relation = relId;
+      renderRelationStep();
+    }
+
+    function toggleEventTheme(evId) {
+      const list = appState.eventThemes;
+      const idx = list.indexOf(evId);
+      if (idx >= 0) {
+        if (list.length === 1) {
+          showToast("できごとの テーマは 1つ いじょう えらんでね！");
+          return;
+        }
+        list.splice(idx, 1);
+      } else {
+        if (list.length >= 2) {
+          list.shift();
+        }
+        list.push(evId);
+      }
+      renderRelationStep();
+    }
+
+    function selectAcornReason(acornId) {
+      appState.acornReason = acornId;
+      renderRelationStep();
+    }
+
+    function updateAcornNote(val) {
+      appState.acornNote = val;
+      saveStory();
+    }
+
+    function appendAcornPhrase(phrase) {
+      const input = document.getElementById("acorn-note-input");
+      const next = (input.value + phrase).slice(0, 32);
+      input.value = next;
+      appState.acornNote = next;
+      saveStory();
+      showToast("ひみつ メモに いれたよ！");
+    }
+
+    function clearAcornNote() {
+      document.getElementById("acorn-note-input").value = "";
+      appState.acornNote = "";
+      saveStory();
+    }
+
+    // =========================================================
+    // ローマ字不要！「あいうえお（50音）」タッチキーボード
+    // =========================================================
+    const KANA_COLUMNS_HIRA = [
+      ["あ", "い", "う", "え", "お"],
+      ["か", "き", "く", "け", "こ"],
+      ["さ", "し", "す", "せ", "そ"],
+      ["た", "ち", "つ", "て", "と"],
+      ["な", "に", "ぬ", "ね", "の"],
+      ["は", "ひ", "ふ", "へ", "ほ"],
+      ["ま", "み", "む", "め", "も"],
+      ["や", "「", "ゆ", "」", "よ"],
+      ["ら", "り", "る", "れ", "ろ"],
+      ["わ", "を", "ん", "ー", "、"],
+      ["！", "？", "。", "・", "（"]
+    ];
+    const KANA_COLUMNS_KATA = [
+      ["ア", "イ", "ウ", "エ", "オ"],
+      ["カ", "キ", "ク", "ケ", "コ"],
+      ["サ", "シ", "ス", "セ", "ソ"],
+      ["タ", "チ", "ツ", "テ", "ト"],
+      ["ナ", "ニ", "ヌ", "ネ", "ノ"],
+      ["ハ", "ヒ", "フ", "ヘ", "ホ"],
+      ["マ", "ミ", "ム", "メ", "モ"],
+      ["ヤ", "「", "ユ", "」", "ヨ"],
+      ["ラ", "リ", "ル", "レ", "ロ"],
+      ["ワ", "ヲ", "ン", "ー", "、"],
+      ["！", "？", "。", "・", "）"]
+    ];
+
+    const DAKUTEN_MAP = {
+      "か":"が","き":"ぎ","く":"ぐ","け":"げ","こ":"ご",
+      "さ":"ざ","し":"じ","す":"ず","せ":"ぜ","そ":"ぞ",
+      "た":"だ","ち":"ぢ","つ":"づ","て":"で","と":"ど",
+      "は":"ば","ひ":"び","ふ":"ぶ","へ":"べ","ほ":"ぼ",
+      "ば":"ぱ","び":"ぴ","ぶ":"ぷ","べ":"ぺ","ぼ":"ぽ",
+      "ぱ":"は","ぴ":"ひ","ぷ":"ふ","ぺ":"へ","ぽ":"ほ",
+      "が":"か","ぎ":"き","ぐ":"く","げ":"け","ご":"こ",
+      "ざ":"さ","じ":"し","ず":"す","ぜ":"せ","ぞ":"そ",
+      "だ":"た","ぢ":"ち","づ":"つ","で":"て","ど":"と",
+      "カ":"ガ","キ":"ギ","ク":"グ","ケ":"ゲ","コ":"ゴ",
+      "サ":"ザ","シ":"ジ","ス":"ズ","セ":"ゼ","ソ":"ゾ",
+      "タ":"ダ","チ":"ヂ","ツ":"ヅ","テ":"デ","ト":"ド",
+      "ハ":"バ","ヒ":"ビ","フ":"ブ","ヘ":"ベ","ホ":"ボ",
+      "バ":"パ","ビ":"ピ","ブ":"プ","ベ":"ペ","ボ":"ポ",
+      "パ":"ハ","ピ":"ヒ","プ":"フ","ペ":"ヘ","ポ":"ホ",
+      "ガ":"カ","ギ":"キ","グ":"ク","ゲ":"ケ","ゴ":"コ",
+      "ザ":"サ","ジ":"シ","ズ":"ス","ゼ":"セ","ゾ":"ソ",
+      "ダ":"タ","ヂ":"チ","ヅ":"ツ","デ":"テ","ド":"ト"
+    };
+
+    const SMALL_MAP = {
+      "あ":"ぁ","い":"ぃ","う":"ぅ","え":"ぇ","お":"ぉ",
+      "つ":"っ","や":"ゃ","ゆ":"ゅ","よ":"ょ",
+      "ぁ":"あ","ぃ":"い","ぅ":"う","ぇ":"え","ぉ":"お",
+      "っ":"つ","ゃ":"や","ゅ":"ゆ","ょ":"よ",
+      "ア":"ァ","イ":"ィ","ウ":"ゥ","エ":"ェ","オ":"ォ",
+      "ツ":"ッ","ヤ":"ャ","ユ":"ュ","ヨ":"ョ",
+      "ァ":"ア","ィ":"イ","ゥ":"ウ","ェ":"エ","ォ":"オ",
+      "ッ":"ツ","ャ":"ヤ","ュ":"ユ","ョ":"ヨ"
+    };
+
+    let kanaTargetInputId = null;
+    let kanaMode = "hiragana";
+
+    function openKanaPad(inputId) {
+      kanaTargetInputId = inputId;
+      const target = document.getElementById(inputId);
+      document.getElementById("kana-preview-input").value = target ? target.value : "";
+      renderKanaGrid();
+      const modal = document.getElementById("kana-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeKanaPad() {
+      const modal = document.getElementById("kana-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      kanaTargetInputId = null;
+    }
+
+    function setKanaMode(mode) {
+      kanaMode = mode;
+      document.getElementById("tab-hiragana").className = mode === "hiragana"
+        ? "px-3 py-1 rounded-xl font-black text-xs sm:text-sm bg-sky-600 text-white"
+        : "px-3 py-1 rounded-xl font-black text-xs sm:text-sm bg-sky-100 text-sky-900";
+      document.getElementById("tab-katakana").className = mode === "katakana"
+        ? "px-3 py-1 rounded-xl font-black text-xs sm:text-sm bg-sky-600 text-white"
+        : "px-3 py-1 rounded-xl font-black text-xs sm:text-sm bg-sky-100 text-sky-900";
+      renderKanaGrid();
+    }
+
+    function renderKanaGrid() {
+      const grid = document.getElementById("kana-grid");
+      const cols = kanaMode === "hiragana" ? KANA_COLUMNS_HIRA : KANA_COLUMNS_KATA;
+      const reversedCols = [...cols].reverse();
+      let html = "";
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < reversedCols.length; col++) {
+          const ch = reversedCols[col][row];
+          html += `
+            <button type="button" onclick="kanaInsertChar('${ch}')"
+              class="btn-pop bg-white hover:bg-amber-100 text-amber-950 font-black text-sm sm:text-base py-2 rounded-xl border border-amber-300 flex items-center justify-center">
+              ${ch}
+            </button>
+          `;
+        }
+      }
+      grid.innerHTML = html;
+    }
+
+    function syncKanaTarget(newVal) {
+      const preview = document.getElementById("kana-preview-input");
+      const target = document.getElementById(kanaTargetInputId);
+      if (!target) return;
+      const maxLen = target.maxLength > 0 ? target.maxLength : 500;
+      const trimmed = newVal.slice(0, maxLen);
+      preview.value = trimmed;
+      target.value = trimmed;
+      target.dispatchEvent(new Event("input"));
+    }
+
+    function kanaInsertChar(ch) {
+      const preview = document.getElementById("kana-preview-input");
+      syncKanaTarget(preview.value + ch);
+    }
+
+    function kanaBackspace() {
+      const preview = document.getElementById("kana-preview-input");
+      syncKanaTarget(preview.value.slice(0, -1));
+    }
+
+    function kanaToggleDakuten() {
+      const preview = document.getElementById("kana-preview-input");
+      const val = preview.value;
+      if (!val) return;
+      const last = val.slice(-1);
+      if (DAKUTEN_MAP[last]) {
+        syncKanaTarget(val.slice(0, -1) + DAKUTEN_MAP[last]);
+      }
+    }
+
+    function kanaToggleSmall() {
+      const preview = document.getElementById("kana-preview-input");
+      const val = preview.value;
+      if (!val) return;
+      const last = val.slice(-1);
+      if (SMALL_MAP[last]) {
+        syncKanaTarget(val.slice(0, -1) + SMALL_MAP[last]);
+      }
+    }
+
+    // =========================================================
+    // ステップ 4 : ロイロ提出用 キャラクターカード
+    // =========================================================
+    function renderFinalCard() {
+      renderFinalCharBox("final-card-char1", 1, appState.char1);
+      renderFinalCharBox("final-card-char2", 2, appState.char2);
+
+      const relObj = MASTER_DATA.relations.find(r => r.id === appState.relation) || MASTER_DATA.relations[0];
+      document.getElementById("final-relation-title").textContent = `${relObj.icon} ${relObj.label}`;
+      document.getElementById("final-relation-desc").textContent = relObj.desc;
+
+      const evContainer = document.getElementById("final-event-themes");
+      evContainer.innerHTML = appState.eventThemes.map(evId => {
+        const ev = MASTER_DATA.eventThemes.find(x => x.id === evId);
+        if (!ev) return "";
+        return `
+          <div class="bg-white px-3 py-1.5 rounded-xl border border-sky-200 text-xs sm:text-sm font-black text-sky-950 flex items-center gap-1.5">
+            <span>${ev.icon}</span>
+            <span>${ev.label}</span>
+          </div>
+        `;
+      }).join("");
+
+      const acornObj = MASTER_DATA.acornReasons.find(a => a.id === appState.acornReason) || MASTER_DATA.acornReasons[0];
+      document.getElementById("final-acorn-svg").innerHTML = generateAcornSVG(acornObj.id);
+      document.getElementById("final-acorn-title").textContent = `${acornObj.icon} ${acornObj.label}`;
+      document.getElementById("final-acorn-desc").textContent = acornObj.desc;
+
+      const noteSpan = document.getElementById("final-acorn-note");
+      noteSpan.textContent = appState.acornNote.trim() ? appState.acornNote.trim() : "（　　　　　　　　　　　　　）";
+    }
+
+    function renderFinalCharBox(containerId, charNum, charData) {
+      const container = document.getElementById(containerId);
+      const pLabels = charData.personalities
+        .map(id => MASTER_DATA.personalities.find(p => p.id === id)?.label)
+        .filter(Boolean)
+        .join("・");
+      const talent = MASTER_DATA.talents.find(t => t.id === charData.talent);
+      const item = MASTER_DATA.items.find(i => i.id === charData.item);
+      const catchphrase = MASTER_DATA.catchphrases.find(c => c.id === charData.catchphrase);
+      const fear = MASTER_DATA.fears.find(f => f.id === charData.fear);
+      const food = MASTER_DATA.foods.find(f => f.id === charData.food);
+
+      container.innerHTML = `
+        <div class="flex items-center gap-2.5 mb-2">
+          <div class="w-16 h-16 shrink-0 bg-white rounded-2xl p-1 border border-amber-200">
+            ${generateMouseSVG(charNum, charData)}
+          </div>
+          <div>
+            <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${charNum === 1 ? 'bg-blue-600 text-white' : 'bg-orange-600 text-white'}">
+              ${charNum}ぴきめ
+            </span>
+            <h4 class="text-lg sm:text-xl font-black text-amber-950 mt-0.5">${escapeText(charData.name)}</h4>
+          </div>
+        </div>
+        <ul class="space-y-1 text-xs font-bold text-gray-800 bg-white/90 p-2.5 rounded-xl border border-gray-200">
+          <li>💖 <span class="text-gray-500">せいかく：</span>${pLabels}</li>
+          <li>⭐ <span class="text-gray-500">とくい：</span>${talent ? talent.label : ""}</li>
+          <li>🎒 <span class="text-gray-500">もちもの：</span>${item ? item.label : ""}</li>
+          <li>💬 <span class="text-gray-500">口ぐせ：</span>${catchphrase ? catchphrase.label : ""}</li>
+          <li>💦 <span class="text-gray-500">にがて：</span>${fear ? fear.label : ""}</li>
+          <li>🍓 <span class="text-gray-500">すきなもの：</span>${food ? food.label : ""}</li>
+          ${charData.freeNote ? `<li>📝 <span class="text-gray-500">メモ：</span>${escapeText(charData.freeNote)}</li>` : ""}
+        </ul>
+      `;
+    }
+
+    // =========================================================
+    // ステップ 5 : お話づくりワークシート（B4横・原稿用紙32×18マス）
+    // =========================================================
+    function renderWorksheetStep() {
+      document.getElementById("ws-scene-start-svg").innerHTML = generateStorySceneSVG("start");
+      document.getElementById("ws-scene-end-svg").innerHTML = generateStorySceneSVG("end");
+
+      const formatCharLine = (c) => {
+        const ps = c.personalities.map(id => MASTER_DATA.personalities.find(x => x.id === id)?.label).filter(Boolean).join("・");
+        const tal = MASTER_DATA.talents.find(x => x.id === c.talent)?.label || "";
+        const itm = MASTER_DATA.items.find(x => x.id === c.item)?.label || "";
+        const cp = MASTER_DATA.catchphrases.find(x => x.id === c.catchphrase)?.label || "";
+        const fr = MASTER_DATA.fears.find(x => x.id === c.fear)?.label || "";
+        const note = c.freeNote.trim() ? `／メモ：${c.freeNote.trim()}` : "";
+        return `${c.name}（${ps}／とくい：${tal}／もちもの：${itm}／にがて：${fr}／${cp}${note}）`;
+      };
+      document.getElementById("ws-char1-summary").textContent = formatCharLine(appState.char1);
+      document.getElementById("ws-char2-summary").textContent = formatCharLine(appState.char2);
+
+      const relObj = MASTER_DATA.relations.find(r => r.id === appState.relation) || MASTER_DATA.relations[0];
+      document.getElementById("ws-relation-summary").textContent = `${relObj.icon} ${relObj.label}（${relObj.desc}）`;
+
+      const evLabels = appState.eventThemes.map(id => {
+        const ev = MASTER_DATA.eventThemes.find(x => x.id === id);
+        return ev ? `${ev.icon} ${ev.label}` : "";
+      }).filter(Boolean).join(" ／ ");
+      document.getElementById("ws-event-summary").textContent = evLabels;
+      document.getElementById("ws-middle-card-hint").textContent = appState.eventThemes.map(id => MASTER_DATA.eventThemes.find(x => x.id === id)?.label).filter(Boolean).join("・");
+
+      const acornObj = MASTER_DATA.acornReasons.find(a => a.id === appState.acornReason) || MASTER_DATA.acornReasons[0];
+      document.getElementById("ws-acorn-svg").innerHTML = generateAcornSVG(appState.acornReason);
+      document.getElementById("ws-acorn-title").textContent = `${acornObj.icon} ${acornObj.label}`;
+      document.getElementById("ws-acorn-desc").textContent = acornObj.desc;
+      document.getElementById("ws-acorn-note").textContent = appState.acornNote.trim() ? `🌰 ひみつメモ：${appState.acornNote.trim()}` : "";
+
+      renderStoryHints("worksheet-hints");
+      syncWorksheetData();
+    }
+
+    // テキストを縦書き原稿用紙の 32列 × 18行 マトリクスに変換
+    function buildVerticalGridMatrix(text, cols = 32, rows = 18) {
+      const matrix = Array.from({ length: cols }, () => Array(rows).fill(""));
+      let col = cols - 1;
+      let row = 0;
+      for (const ch of text) {
+        if (col < 0) break;
+        if (ch === "\n") {
+          col--;
+          row = 0;
+          continue;
+        }
+        matrix[col][row] = ch;
+        row++;
+        if (row >= rows) {
+          row = 0;
+          col--;
+        }
+      }
+      return matrix;
+    }
+
+    function syncWorksheetData() {
+      const titleInput = document.getElementById("ws-title-input").value.trim();
+      document.getElementById("ws-title-display").textContent = titleInput;
+
+      const bodyText = document.getElementById("ws-body-input").value || "";
+      const cols = 32;
+      const rows = 18;
+      const matrix = buildVerticalGridMatrix(bodyText, cols, rows);
+
+      const gridContainer = document.getElementById("genkou-grid-container");
+      let html = "";
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const ch = matrix[c][r] || "";
+          // 左から6列目(c===5)の右端と、26列目(c===25)の右端に太線を引き、上のガイドバーと完全一致させる
+          const isDivider = (c === 5 || c === 25);
+          const isLastCol = (c === cols - 1);
+          const isLastRow = (r === rows - 1);
+          html += `<div class="genkou-cell ${isDivider ? 'section-divider' : ''} ${isLastCol ? 'last-col' : ''} ${isLastRow ? 'last-row' : ''}">${escapeText(ch)}</div>`;
+        }
+      }
+      gridContainer.innerHTML = html;
+      saveStory();
+    }
+
+    // =========================================================
+    // ロイロノート提出用 1枚画像生成（PNGダウンロード）
+    // =========================================================
+    function svgStringToImage(svgStr) {
+      return new Promise((resolve) => {
+        const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r, fillStyle, strokeStyle, lineWidth = 3) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      if (fillStyle) {
+        ctx.fillStyle = fillStyle;
+        ctx.fill();
+      }
+      if (strokeStyle) {
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      }
+    }
+
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
+      let line = "";
+      let lineCount = 0;
+      for (let i = 0; i < text.length; i++) {
+        const testLine = line + text[i];
+        if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+          ctx.fillText(line, x, y + lineCount * lineHeight);
+          line = text[i];
+          lineCount++;
+          if (lineCount >= maxLines) return;
+        } else {
+          line = testLine;
+        }
+      }
+      if (lineCount < maxLines) {
+        ctx.fillText(line, x, y + lineCount * lineHeight);
+      }
+    }
+
+    // ステップ④：ロイロ提出用 キャラクターカード画像保存
+    async function downloadLoiroCardImage() {
+      showToast("📥 ロイロていしゅつ用の カード画像を つくっています...");
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 960;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#FEFCE8";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawRoundRect(ctx, 24, 24, 1152, 912, 32, "#FFFFFF", "#F59E0B", 8);
+
+      ctx.fillStyle = "#B45309";
+      ctx.font = "900 20px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("2ねんせい こくご「お話のさくしゃになろう」", 56, 70);
+
+      ctx.fillStyle = "#451A03";
+      ctx.font = "900 32px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("🐭 とうじょうじんぶつ ＆ お話のたね カード", 56, 112);
+
+      drawRoundRect(ctx, 730, 56, 412, 54, 16, "#FEF3C7", "#F59E0B", 3);
+      ctx.fillStyle = "#451A03";
+      ctx.font = "900 20px 'Zen Maru Gothic', sans-serif";
+      ctx.font = "900 17px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("2ねん（　）くみ  " + activeNumber + "ばん　なまえ：", 750, 90);
+
+      ctx.strokeStyle = "#FCD34D";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(56, 132);
+      ctx.lineTo(1144, 132);
+      ctx.stroke();
+
+      const img1 = await svgStringToImage(generateMouseSVG(1, appState.char1));
+      const img2 = await svgStringToImage(generateMouseSVG(2, appState.char2));
+      const imgAcorn = await svgStringToImage(generateAcornSVG(appState.acornReason));
+
+      const drawCharPanel = (x, y, w, h, charNum, charData, img) => {
+        const isFirst = charNum === 1;
+        drawRoundRect(ctx, x, y, w, h, 24, isFirst ? "#EFF6FF" : "#FFF7ED", isFirst ? "#60A5FA" : "#FB923C", 4);
+        drawRoundRect(ctx, x + 18, y + 18, 120, 120, 18, "#FFFFFF", "#FDE68A", 2);
+        if (img) ctx.drawImage(img, x + 22, y + 22, 112, 112);
+
+        drawRoundRect(ctx, x + 154, y + 22, 92, 28, 14, isFirst ? "#2563EB" : "#EA580C", null);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "900 16px 'Zen Maru Gothic', sans-serif";
+        ctx.fillText(`${charNum}ぴきめ`, x + 170, y + 42);
+
+        ctx.fillStyle = "#451A03";
+        ctx.font = "900 30px 'Zen Maru Gothic', sans-serif";
+        ctx.fillText(charData.name, x + 154, y + 86);
+
+        drawRoundRect(ctx, x + 18, y + 150, w - 36, h - 168, 16, "#FFFFFF", "#E5E7EB", 2);
+        const pLabels = charData.personalities.map(id => MASTER_DATA.personalities.find(p => p.id === id)?.label).filter(Boolean).join("・");
+        const talent = MASTER_DATA.talents.find(t => t.id === charData.talent)?.label || "";
+        const item = MASTER_DATA.items.find(i => i.id === charData.item)?.label || "";
+        const cp = MASTER_DATA.catchphrases.find(c => c.id === charData.catchphrase)?.label || "";
+        const fear = MASTER_DATA.fears.find(f => f.id === charData.fear)?.label || "";
+        const food = MASTER_DATA.foods.find(f => f.id === charData.food)?.label || "";
+
+        const lines = [
+          `💖 せいかく：${pLabels}`,
+          `⭐ とくい：${talent}`,
+          `🎒 もちもの：${item}`,
+          `💬 口ぐせ：${cp}`,
+          `💦 にがて：${fear}`,
+          `🍓 すきなもの：${food}`
+        ];
+        if (charData.freeNote) lines.push(`📝 メモ：${charData.freeNote}`);
+
+        ctx.fillStyle = "#1F2937";
+        ctx.font = "700 17px 'Zen Maru Gothic', sans-serif";
+        lines.forEach((line, idx) => {
+          ctx.fillText(line.slice(0, 27), x + 32, y + 180 + idx * 27);
+        });
+      };
+
+      drawCharPanel(56, 150, 532, 385, 1, appState.char1, img1);
+      drawCharPanel(612, 150, 532, 385, 2, appState.char2, img2);
+
+      const relObj = MASTER_DATA.relations.find(r => r.id === appState.relation) || MASTER_DATA.relations[0];
+      drawRoundRect(ctx, 56, 550, 1088, 66, 18, "#ECFDF5", "#34D399", 3);
+      drawRoundRect(ctx, 74, 566, 174, 34, 17, "#059669", null);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 16px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("ふたりの かんけい", 92, 589);
+
+      ctx.fillStyle = "#064E3B";
+      ctx.font = "900 22px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText(`${relObj.icon} ${relObj.label}`, 266, 591);
+
+      ctx.fillStyle = "#065F46";
+      ctx.font = "700 16px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText(relObj.desc, 620, 590);
+
+      drawRoundRect(ctx, 56, 632, 440, 200, 20, "#F0F9FF", "#38BDF8", 3);
+      drawRoundRect(ctx, 74, 648, 250, 30, 15, "#0284C7", null);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 15px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("【中】どんな できごとが おこる？", 88, 668);
+
+      appState.eventThemes.forEach((evId, i) => {
+        const ev = MASTER_DATA.eventThemes.find(x => x.id === evId);
+        if (!ev) return;
+        drawRoundRect(ctx, 74, 690 + i * 48, 404, 40, 12, "#FFFFFF", "#BAE6FD", 2);
+        ctx.fillStyle = "#0C4A6E";
+        ctx.font = "900 18px 'Zen Maru Gothic', sans-serif";
+        ctx.fillText(`${ev.icon} ${ev.label}`, 90, 716 + i * 48);
+      });
+
+      const acornObj = MASTER_DATA.acornReasons.find(a => a.id === appState.acornReason) || MASTER_DATA.acornReasons[0];
+      drawRoundRect(ctx, 514, 632, 630, 200, 20, "#FFFBEB", "#F59E0B", 3);
+      drawRoundRect(ctx, 532, 654, 130, 130, 18, "#FFFFFF", "#FDE68A", 2);
+      if (imgAcorn) ctx.drawImage(imgAcorn, 540, 662, 114, 114);
+
+      drawRoundRect(ctx, 680, 648, 224, 30, 15, "#D97706", null);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 15px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("【おわり】どんぐりの ひみつ", 696, 668);
+
+      ctx.fillStyle = "#451A03";
+      ctx.font = "900 21px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText(`${acornObj.icon} ${acornObj.label}`, 680, 706);
+
+      ctx.fillStyle = "#78350F";
+      ctx.font = "700 15px 'Zen Maru Gothic', sans-serif";
+      drawWrappedText(ctx, acornObj.desc, 680, 732, 444, 21, 2);
+
+      ctx.fillStyle = "#451A03";
+      ctx.font = "900 16px 'Zen Maru Gothic', sans-serif";
+      const noteTxt = appState.acornNote.trim() ? appState.acornNote.trim() : "＿＿＿＿＿＿＿＿＿＿＿＿＿＿";
+      ctx.fillText(`🌰 メモ：${noteTxt}`, 680, 804);
+
+      drawRoundRect(ctx, 56, 848, 1088, 62, 16, "#EEF2FF", "#818CF8", 3);
+      ctx.fillStyle = "#1E1B4B";
+      ctx.font = "900 20px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("📖 お話の だいめい：『　　　　　　　　　　　　　　　　　　　　　　』", 80, 886);
+
+      const link = document.createElement("a");
+      link.download = `ねずみキャラカード_${activeNumber}ばん_${appState.char1.name}と${appState.char2.name}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("✅ カード画像を ほぞんしたよ！ロイロノートに 出そう！");
+    }
+
+    // ステップ⑤：B4横 ワークシート（原稿用紙32×18マス＋右から左の3つの絵＋どんぐりのひみつつき）1枚画像保存
+    async function downloadWorksheetImage() {
+      showToast("📥 B4原稿用紙つき ワークシート画像を つくっています...");
+      const canvas = document.createElement("canvas");
+      canvas.width = 1600;
+      canvas.height = 1130; // B4横の比率（364:257）
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawRoundRect(ctx, 16, 16, 1568, 1098, 22, "#FFFFFF", "#10B981", 5);
+
+      // 【左上】題名・名前・キャラ＆たね・どんぐりのひみつまとめ（幅 850px に拡大）
+      drawRoundRect(ctx, 36, 36, 850, 326, 18, "#FFFBEB", "#FCD34D", 3);
+      ctx.fillStyle = "#92400E";
+      ctx.font = "900 16px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("2ねんせい こくご「お話のさくしゃになろう」", 52, 62);
+
+      ctx.fillStyle = "#451A03";
+      ctx.font = "900 18px 'Zen Maru Gothic', sans-serif";
+      ctx.font = "900 16px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText(activeNumber + "ばん", 422, 62);
+      ctx.fillText("2ねん（　）くみ　なまえ：", 540, 62);
+
+      // だいめい『　　　　　　　　　　　　』を右端いっぱいまで広く配置
+      drawRoundRect(ctx, 50, 74, 822, 46, 12, "#FFFFFF", "#818CF8", 3);
+      ctx.fillStyle = "#1E1B4B";
+      ctx.font = "900 20px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("だいめい『", 66, 104);
+      ctx.fillText("』", 840, 104);
+      const wsTitle = document.getElementById("ws-title-input").value.trim();
+      if (wsTitle) {
+        ctx.fillText(wsTitle, 178, 104);
+      }
+
+      // キャラ＆かんけいまとめ
+      drawRoundRect(ctx, 50, 128, 822, 114, 12, "#FFFFFF", "#FDE68A", 2);
+      drawRoundRect(ctx, 62, 136, 82, 22, 7, "#2563EB", null);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 13px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("1ぴきめ", 76, 152);
+      ctx.fillStyle = "#451A03";
+      ctx.font = "700 13px 'Zen Maru Gothic', sans-serif";
+      drawWrappedText(ctx, document.getElementById("ws-char1-summary").textContent, 152, 151, 710, 17, 2);
+
+      drawRoundRect(ctx, 62, 174, 82, 22, 7, "#EA580C", null);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 13px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("2ひきめ", 76, 190);
+      ctx.fillStyle = "#451A03";
+      ctx.font = "700 13px 'Zen Maru Gothic', sans-serif";
+      drawWrappedText(ctx, document.getElementById("ws-char2-summary").textContent, 152, 189, 710, 17, 2);
+
+      drawRoundRect(ctx, 62, 212, 82, 22, 7, "#059669", null);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 13px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("かんけい", 74, 228);
+      ctx.fillStyle = "#064E3B";
+      ctx.font = "900 14px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText(document.getElementById("ws-relation-summary").textContent, 152, 228);
+
+      // 【中】できごと ＆ 【おわり】どんぐりのひみつ（イラスト付き）
+      drawRoundRect(ctx, 50, 250, 326, 100, 12, "#FFF7ED", "#FB923C", 2);
+      drawRoundRect(ctx, 60, 258, 156, 22, 11, "#F97316", null);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 12px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("【中】おこる できごと", 72, 273);
+      ctx.fillStyle = "#451A03";
+      ctx.font = "900 14px 'Zen Maru Gothic', sans-serif";
+      drawWrappedText(ctx, document.getElementById("ws-event-summary").textContent, 62, 298, 304, 20, 2);
+
+      drawRoundRect(ctx, 386, 250, 486, 100, 12, "#FFFFFF", "#F59E0B", 2.5);
+      const imgAcornWs = await svgStringToImage(generateAcornSVG(appState.acornReason));
+      drawRoundRect(ctx, 396, 260, 80, 80, 10, "#FFFBEB", "#FDE68A", 1.5);
+      if (imgAcornWs) ctx.drawImage(imgAcornWs, 400, 264, 72, 72);
+
+      drawRoundRect(ctx, 486, 258, 198, 22, 11, "#D97706", null);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 12px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("【おわり】どんぐりの ひみつ", 498, 273);
+
+      const acornObjWs = MASTER_DATA.acornReasons.find(a => a.id === appState.acornReason) || MASTER_DATA.acornReasons[0];
+      ctx.fillStyle = "#451A03";
+      ctx.font = "900 15px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText(`${acornObjWs.icon} ${acornObjWs.label}`, 486, 298);
+
+      ctx.fillStyle = "#78350F";
+      ctx.font = "700 12px 'Zen Maru Gothic', sans-serif";
+      drawWrappedText(ctx, acornObjWs.desc, 486, 316, 376, 16, 1);
+
+      if (appState.acornNote.trim()) {
+        ctx.fillStyle = "#9F1239";
+        ctx.font = "900 13px 'Zen Maru Gothic', sans-serif";
+        ctx.fillText(`🌰 ひみつメモ：${appState.acornNote.trim()}`, 486, 338);
+      }
+
+      // 【右上】3つの絵（原稿用紙と同じ右から左の配置：③おわり ← ②中 ← ①はじめ）
+      drawRoundRect(ctx, 900, 36, 664, 326, 18, "#F0FDF4", "#34D399", 3);
+      ctx.fillStyle = "#064E3B";
+      ctx.font = "900 17px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("📖 お話の 3つの まとまり（右から 左へ すすむよ ↙）", 918, 66);
+
+      const imgStart = await svgStringToImage(generateStorySceneSVG("start"));
+      const imgEnd = await svgStringToImage(generateStorySceneSVG("end"));
+
+      // ③ おわり（左側）
+      drawRoundRect(ctx, 916, 80, 200, 266, 14, "#FFFFFF", "#10B981", 3);
+      ctx.fillStyle = "#047857";
+      ctx.font = "900 15px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("③ おわり", 984, 103);
+      if (imgEnd) ctx.drawImage(imgEnd, 934, 112, 164, 152);
+      ctx.fillStyle = "#064E3B";
+      ctx.font = "700 13px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("木のみを 持って 帰ってきた！", 928, 302);
+
+      // ② 中（真ん中）
+      drawRoundRect(ctx, 1132, 80, 200, 266, 14, "#FFF7ED", "#FB923C", 3);
+      ctx.fillStyle = "#C2410C";
+      ctx.font = "900 15px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("② 中（山場）", 1188, 103);
+      drawRoundRect(ctx, 1148, 112, 168, 152, 12, "#FFFFFF", "#FED7AA", 2);
+      ctx.font = "28px sans-serif";
+      ctx.fillText("❓🌲🦉", 1184, 172);
+      ctx.fillStyle = "#7C2D12";
+      ctx.font = "900 12px 'Zen Maru Gothic', sans-serif";
+      drawWrappedText(ctx, document.getElementById("ws-middle-card-hint").textContent, 1160, 191, 146, 17, 4);
+      ctx.fillStyle = "#9A3412";
+      ctx.font = "700 13px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("どんな できごとが おこる？", 1150, 302);
+
+      // ① はじめ（右側）
+      drawRoundRect(ctx, 1348, 80, 200, 266, 14, "#FFFFFF", "#60A5FA", 3);
+      ctx.fillStyle = "#1D4ED8";
+      ctx.font = "900 15px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("① はじめ", 1416, 103);
+      if (imgStart) ctx.drawImage(imgStart, 1366, 112, 164, 152);
+      ctx.fillStyle = "#1E3A8A";
+      ctx.font = "700 13px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("木のみを さがしに 出かけるよ", 1358, 302);
+
+      // 【下段】原稿用紙マス目（32列 × 18行 ＝ 576字）
+      ctx.fillStyle = "#064E3B";
+      ctx.font = "900 17px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("✏️ お話を かこう（右の ぎょうから たてに かくよ ／ 会話には「　」をつかおう）", 40, 392);
+      ctx.font = "700 15px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("※ ぜんぶの マスを うめなくても いいよ", 988, 392);
+      ctx.fillText("※ かきだしは 1マス あける", 1355, 392);
+
+      const gridX = 36;
+      const gridY = 434;
+      const cols = 32;
+      const rows = 18;
+      const cellW = 1528 / cols;
+      const gridHeight = 592;
+      const cellH = gridHeight / rows;
+
+      // ガイドバー（6列・20列・6列で下の太線と完全一致）
+      const wEnd = cellW * 6;
+      const wMid = cellW * 20;
+      const wStart = cellW * 6;
+
+      ctx.fillStyle = "#D1FAE5";
+      ctx.fillRect(gridX, 402, wEnd, 32);
+      ctx.fillStyle = "#FFEDD5";
+      ctx.fillRect(gridX + wEnd, 402, wMid, 32);
+      ctx.fillStyle = "#DBEAFE";
+      ctx.fillRect(gridX + wEnd + wMid, 402, wStart, 32);
+
+      ctx.strokeStyle = "#059669";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(gridX, 402, 1528, 32);
+      ctx.beginPath();
+      ctx.moveTo(gridX + wEnd, 402);
+      ctx.lineTo(gridX + wEnd, 434);
+      ctx.moveTo(gridX + wEnd + wMid, 402);
+      ctx.lineTo(gridX + wEnd + wMid, 434);
+      ctx.stroke();
+
+      ctx.fillStyle = "#064E3B";
+      ctx.font = "900 14px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("③ おわり（どうなった？）", gridX + 54, 424);
+      ctx.fillStyle = "#7C2D12";
+      ctx.fillText("② 中（どんな できごとがおこった？ だれが なにをした？「 」）", gridX + wEnd + 230, 424);
+      ctx.fillStyle = "#1E3A8A";
+      ctx.fillText("① はじめ（いつ・どこで・だれが）", gridX + wEnd + wMid + 28, 424);
+
+      // 32×18 マス描画
+      const bodyText = document.getElementById("ws-body-input").value || "";
+      const matrix = buildVerticalGridMatrix(bodyText, cols, rows);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(gridX, gridY, 1528, gridHeight);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "700 19px 'Zen Maru Gothic', sans-serif";
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cx = gridX + c * cellW;
+          const cy = gridY + r * cellH;
+          ctx.strokeStyle = "#6EE7B7";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(cx, cy, cellW, cellH);
+
+          const ch = matrix[c][r];
+          if (ch) {
+            ctx.fillStyle = "#1F2937";
+            ctx.fillText(ch, cx + cellW / 2, cy + cellH / 2 + 1);
+          }
+        }
+      }
+
+      // 外枠と「③おわり｜②中｜①はじめ」の境界太線（ガイドバーと完全一致）
+      ctx.strokeStyle = "#059669";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(gridX, gridY, 1528, gridHeight);
+      ctx.beginPath();
+      ctx.moveTo(gridX + wEnd, gridY);
+      ctx.lineTo(gridX + wEnd, gridY + gridHeight);
+      ctx.moveTo(gridX + wEnd + wMid, gridY);
+      ctx.lineTo(gridX + wEnd + wMid, gridY + gridHeight);
+      ctx.stroke();
+
+      // 保護者の一言欄（印刷時に手書きできる高さを確保。原稿用紙は576マスのまま）
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      drawRoundRect(ctx, 36, 1038, 1528, 62, 10, "#FFFFFF", "#059669", 2);
+      ctx.fillStyle = "#064E3B";
+      ctx.font = "900 17px 'Zen Maru Gothic', sans-serif";
+      ctx.fillText("おうちの方から ひとこと（感想）", 52, 1061);
+      const parentComment = document.getElementById("parent-comment-input").value.trim();
+      if (parentComment) {
+        ctx.fillStyle = "#1F2937";
+        ctx.font = "700 17px 'Zen Maru Gothic', sans-serif";
+        ctx.fillText(parentComment, 52, 1088, 1492);
+      }
+      const link = document.createElement("a");
+      link.download = `お話ワークシートB4_${activeNumber}ばん_${appState.char1.name}と${appState.char2.name}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("✅ B4ワークシート画像を ほぞんしたよ！ロイロノートに 出そう！");
+    }
+
+    window.onload = function () {
+      initStorage();
+      let last = "";
+      try { if (storageAvailable) last = localStorage.getItem(LAST_NUMBER_KEY) || ""; } catch(e) {}
+      showNumberScreen(last);
+    };
+  </script>
+</body>
+</html>
